@@ -1,13 +1,14 @@
 /* 《喵星人背古诗》合并试玩版
-   一首诗 = 一条完整关卡：① 找错字（诗喵找茬）→ ② 接诗配对（诗喵收诗）→ 合并结算（诗签 + 墨点 + 小书房装饰）
-   统一首页 / 诗册 / 小书房 / 本地存档（localStorage），零依赖、不联网。 */
+   一首诗 = 一条完整关卡：① 找错字（诗喵找茬）→ ② 接诗配对（诗喵收诗）→ 合并结算（诗签 + 墨点 + 小窝装饰）
+   统一首页 / 诗册 / 小窝 / 本地存档（localStorage），零依赖、不联网。 */
 (function () {
   const U = XJ.U;
   const $ = (id) => document.getElementById(id);
 
   const SAVE_KEY = 'miaoxingren_save_v1';
   const A_TIME = 40, A_HEARTS = 3;
-  const B_TRAY_MAX = 7, B_STACKS = 8, B_TARGET_PAIRS = 2, B_DISTRACT_POEMS = 3;
+  const B_TRAY_MAX = 7, B_STACKS = 8;
+  function targetPairs(p) { return Math.max(1, Math.floor(p.lines.length / 2)); }
 
   /* ---------- 诗库（课内必背 · 每首 2 个易错字） ---------- */
   const POEMS = [
@@ -290,6 +291,342 @@
         { r: 1, c: 3, wrong: '菲', right: '扉', short: '「柴扉」不是「菲」', note: '「小扣柴扉久不开」——是柴门的「扉」（户字旁），不是芬芳的「菲」（草字头）。' },
         { r: 3, c: 5, wrong: '蔷', right: '墙', short: '「出墙来」不是「蔷」', note: '「一枝红杏出墙来」——是墙壁的「墙」（土字旁），不是蔷薇的「蔷」（草字头）。' }
       ]
+    },
+    {
+      id: 'changgexing', title: '长歌行', author: '汉乐府', icon: '🌻', decor: '🌻', decorName: '小葵花',
+      lines: ['青青园中葵', '朝露待日晞', '阳春布德泽', '万物生光辉', '常恐秋节至', '焜黄华叶衰', '百川东到海', '何时复西归', '少壮不努力', '老大徒伤悲'],
+      errors: [
+        { r: 1, c: 4, wrong: '希', right: '晞', short: '「日晞」不是「希」', note: '「朝露待日晞」——是日字旁的「晞」（晒干），不是希望的「希」。' },
+        { r: 8, c: 0, wrong: '小', right: '少', short: '「少壮不」不是「小」', note: '「少壮不努力」——是年轻的「少壮」，不是大小的小。' }
+      ]
+    },
+    {
+      id: 'liangzhouci_huanghe', title: '凉州词·黄河远上', author: '唐 · 王之涣', icon: '🏜️', decor: '🐫', decorName: '小骆驼',
+      lines: ['黄河远上白云间', '一片孤城万仞山', '羌笛何须怨杨柳', '春风不度玉门关'],
+      errors: [
+        { r: 1, c: 5, wrong: '刃', right: '仞', short: '「万仞山」不是「刃」', note: '「一片孤城万仞山」——是单人旁的「仞」（长度单位），不是刀刃的「刃」。' },
+        { r: 3, c: 4, wrong: '王', right: '玉', short: '「度玉门」不是「王」', note: '「春风不度玉门关」——是宝玉的「玉」，不是国王的「王」。' }
+      ]
+    },
+    {
+      id: 'liangzhouci_putao', title: '凉州词·葡萄美酒', author: '唐 · 王翰', icon: '🍷', decor: '🍇', decorName: '小葡萄',
+      lines: ['葡萄美酒夜光杯', '欲饮琵琶马上催', '醉卧沙场君莫笑', '古来征战几人回'],
+      errors: [
+        { r: 0, c: 0, wrong: '蒲', right: '葡', short: '「葡萄美」不是「蒲」', note: '「葡萄美酒夜光杯」——是草字头的「葡」，不是蒲草的「蒲」。' },
+        { r: 3, c: 2, wrong: '证', right: '征', short: '「来征战」不是「证」', note: '「古来征战几人回」——是出征的「征」（双人旁），不是证明的「证」。' }
+      ]
+    },
+    {
+      id: 'chusai', title: '出塞', author: '唐 · 王昌龄', icon: '🏹', decor: '🛡️', decorName: '小盾牌',
+      lines: ['秦时明月汉时关', '万里长征人未还', '但使龙城飞将在', '不教胡马度阴山'],
+      errors: [
+        { r: 0, c: 4, wrong: '汗', right: '汉', short: '「月汉时」不是「汗」', note: '「秦时明月汉时关」——是汉朝的「汉」（三点水），不是流汗的「汗」。' },
+        { r: 1, c: 5, wrong: '末', right: '未', short: '「人未还」不是「末」', note: '「万里长征人未还」——是还没有的「未」，不是末尾的「末」。' }
+      ]
+    },
+    {
+      id: 'furonglou', title: '芙蓉楼送辛渐', author: '唐 · 王昌龄', icon: '🧊', decor: '🏺', decorName: '小玉壶',
+      lines: ['寒雨连江夜入吴', '平明送客楚山孤', '洛阳亲友如相问', '一片冰心在玉壶'],
+      errors: [
+        { r: 1, c: 1, wrong: '鸣', right: '明', short: '「平明送」不是「鸣」', note: '「平明送客楚山孤」——是天刚亮的「平明」，不是鸟叫的「鸣」。' },
+        { r: 2, c: 0, wrong: '落', right: '洛', short: '「洛阳亲」不是「落」', note: '「洛阳亲友如相问」——是洛阳城的「洛」（三点水），不是落下的「落」。' }
+      ]
+    },
+    {
+      id: 'luchai', title: '鹿柴', author: '唐 · 王维', icon: '🦌', decor: '🦌', decorName: '小鹿摆件',
+      lines: ['空山不见人', '但闻人语响', '返景入深林', '复照青苔上'],
+      errors: [
+        { r: 2, c: 0, wrong: '反', right: '返', short: '「返景入」不是「反」', note: '「返景入深林」——是返照的「返」（走之旁），不是相反的反。' },
+        { r: 3, c: 3, wrong: '台', right: '苔', short: '「青苔上」不是「台」', note: '「复照青苔上」——是草字头的「苔」，不是台子的「台」。' }
+      ]
+    },
+    {
+      id: 'songyuaner', title: '送元二使安西', author: '唐 · 王维', icon: '🛣️', decor: '🌿', decorName: '小柳枝',
+      lines: ['渭城朝雨浥轻尘', '客舍青青柳色新', '劝君更尽一杯酒', '西出阳关无故人'],
+      errors: [
+        { r: 0, c: 2, wrong: '潮', right: '朝', short: '「城朝雨」不是「潮」', note: '「渭城朝雨浥轻尘」——是早晨的「朝」，不是潮水的「潮」。' },
+        { r: 2, c: 5, wrong: '怀', right: '杯', short: '「一杯酒」不是「怀」', note: '「劝君更尽一杯酒」——是木字旁的「杯」，不是怀抱的「怀」。' }
+      ]
+    },
+    {
+      id: 'gulangyuexing', title: '古朗月行', author: '唐 · 李白', icon: '🌝', decor: '🌝', decorName: '小月盘',
+      lines: ['小时不识月', '呼作白玉盘', '又疑瑶台镜', '飞在青云端'],
+      errors: [
+        { r: 2, c: 2, wrong: '摇', right: '瑶', short: '「疑瑶台」不是「摇」', note: '「又疑瑶台镜」——是美玉的「瑶」（王字旁），不是摇摆的「摇」。' },
+        { r: 3, c: 2, wrong: '清', right: '青', short: '「在青云」不是「清」', note: '「飞在青云端」——是青天的「青」，不是清水的「清」。' }
+      ]
+    },
+    {
+      id: 'huanghelou', title: '黄鹤楼送孟浩然之广陵', author: '唐 · 李白', icon: '🏯', decor: '🕊️', decorName: '小白鸽',
+      lines: ['故人西辞黄鹤楼', '烟花三月下扬州', '孤帆远影碧空尽', '唯见长江天际流'],
+      errors: [
+        { r: 0, c: 5, wrong: '鹊', right: '鹤', short: '「黄鹤楼」不是「鹊」', note: '「故人西辞黄鹤楼」——是黄鹤的「鹤」，不是喜鹊的「鹊」。' },
+        { r: 2, c: 4, wrong: '壁', right: '碧', short: '「影碧空」不是「壁」', note: '「孤帆远影碧空尽」——是碧绿的「碧」，不是墙壁的「壁」。' }
+      ]
+    },
+    {
+      id: 'biedongda', title: '别董大', author: '唐 · 高适', icon: '🌨️', decor: '☁️', decorName: '小云朵',
+      lines: ['千里黄云白日曛', '北风吹雁雪纷纷', '莫愁前路无知己', '天下谁人不识君'],
+      errors: [
+        { r: 0, c: 6, wrong: '熏', right: '曛', short: '「日曛」不是「熏」', note: '「千里黄云白日曛」——是日字旁的「曛」（昏暗），不是烟熏的「熏」。' },
+        { r: 1, c: 3, wrong: '燕', right: '雁', short: '「吹雁雪」不是「燕」', note: '「北风吹雁雪纷纷」——是大雁的「雁」，不是燕子的「燕」。' }
+      ]
+    },
+    {
+      id: 'chunyexiyu', title: '春夜喜雨', author: '唐 · 杜甫', icon: '🌱', decor: '🌱', decorName: '小嫩芽',
+      lines: ['好雨知时节', '当春乃发生', '随风潜入夜', '润物细无声', '野径云俱黑', '江船火独明', '晓看红湿处', '花重锦官城'],
+      errors: [
+        { r: 4, c: 3, wrong: '具', right: '俱', short: '「云俱黑」不是「具」', note: '「野径云俱黑」——是全、都的「俱」（单人旁），不是工具的「具」。' },
+        { r: 6, c: 0, wrong: '小', right: '晓', short: '「晓看红」不是「小」', note: '「晓看红湿处」——是天刚亮的「晓」，不是大小的小。' }
+      ]
+    },
+    {
+      id: 'jueju_chiri', title: '绝句·迟日江山丽', author: '唐 · 杜甫', icon: '🐦', decor: '🦆', decorName: '小鸳鸯',
+      lines: ['迟日江山丽', '春风花草香', '泥融飞燕子', '沙暖睡鸳鸯'],
+      errors: [
+        { r: 2, c: 1, wrong: '溶', right: '融', short: '「泥融飞」不是「溶」', note: '「泥融飞燕子」——是泥土湿润的「融」，不是溶解的「溶」。' },
+        { r: 3, c: 4, wrong: '央', right: '鸯', short: '「鸳鸯」不是「央」', note: '「沙暖睡鸳鸯」——是鸳鸯的「鸯」（鸟字底），不是中央的「央」。' }
+      ]
+    },
+    {
+      id: 'jiangpan', title: '江畔独步寻花', author: '唐 · 杜甫', icon: '🍑', decor: '🌺', decorName: '小桃花',
+      lines: ['黄师塔前江水东', '春光懒困倚微风', '桃花一簇开无主', '可爱深红爱浅红'],
+      errors: [
+        { r: 1, c: 4, wrong: '依', right: '倚', short: '「困倚微」不是「依」', note: '「春光懒困倚微风」——是靠着、倚着的「倚」（单人旁），不是依靠的「依」。' },
+        { r: 2, c: 3, wrong: '族', right: '簇', short: '「一簇开」不是「族」', note: '「桃花一簇开无主」——是竹字头的「簇」（一丛），不是家族的「族」。' }
+      ]
+    },
+    {
+      id: 'fengqiaoyebo', title: '枫桥夜泊', author: '唐 · 张继', icon: '🌉', decor: '🔔', decorName: '小铜钟',
+      lines: ['月落乌啼霜满天', '江枫渔火对愁眠', '姑苏城外寒山寺', '夜半钟声到客船'],
+      errors: [
+        { r: 0, c: 3, wrong: '蹄', right: '啼', short: '「乌啼霜」不是「蹄」', note: '「月落乌啼霜满天」——是鸟叫的「啼」（口字旁），不是马蹄的「蹄」。' },
+        { r: 1, c: 2, wrong: '鱼', right: '渔', short: '「枫渔火」不是「鱼」', note: '「江枫渔火对愁眠」——是打渔的「渔」（三点水），不是鱼儿的「鱼」。' }
+      ]
+    },
+    {
+      id: 'chuzhou', title: '滁州西涧', author: '唐 · 韦应物', icon: '🍃', decor: '🍀', decorName: '小幸运草',
+      lines: ['独怜幽草涧边生', '上有黄鹂深树鸣', '春潮带雨晚来急', '野渡无人舟自横'],
+      errors: [
+        { r: 0, c: 2, wrong: '忧', right: '幽', short: '「怜幽草」不是「忧」', note: '「独怜幽草涧边生」——是幽静的「幽」，不是担忧的「忧」。' },
+        { r: 3, c: 1, wrong: '度', right: '渡', short: '「野渡无」不是「度」', note: '「野渡无人舟自横」——是渡口的「渡」（三点水），不是度过的「度」。' }
+      ]
+    },
+    {
+      id: 'youzimin', title: '游子吟', author: '唐 · 孟郊', icon: '🪡', decor: '🧵', decorName: '小针线',
+      lines: ['慈母手中线', '游子身上衣', '临行密密缝', '意恐迟迟归', '谁言寸草心', '报得三春晖'],
+      errors: [
+        { r: 2, c: 4, wrong: '逢', right: '缝', short: '「密缝」不是「逢」', note: '「临行密密缝」——是缝衣服的「缝」（绞丝旁），不是相逢的「逢」。' },
+        { r: 5, c: 4, wrong: '辉', right: '晖', short: '「春晖」不是「辉」', note: '「报得三春晖」——是日字旁的「晖」（阳光），不是光辉的「辉」。' }
+      ]
+    },
+    {
+      id: 'zaochun', title: '早春呈水部张十八员外', author: '唐 · 韩愈', icon: '🌦️', decor: '💧', decorName: '小露珠',
+      lines: ['天街小雨润如酥', '草色遥看近却无', '最是一年春好处', '绝胜烟柳满皇都'],
+      errors: [
+        { r: 1, c: 2, wrong: '摇', right: '遥', short: '「色遥看」不是「摇」', note: '「草色遥看近却无」——是远远的「遥」（走之旁），不是摇摆的「摇」。' },
+        { r: 3, c: 0, wrong: '决', right: '绝', short: '「绝胜烟」不是「决」', note: '「绝胜烟柳满皇都」——是绝对的「绝」（绞丝旁），不是决定的「决」。' }
+      ]
+    },
+    {
+      id: 'yugezi', title: '渔歌子', author: '唐 · 张志和', icon: '🐟', decor: '🎣', decorName: '小渔钩',
+      lines: ['西塞山前白鹭飞', '桃花流水鳜鱼肥', '青箬笠绿蓑衣', '斜风细雨不须归'],
+      errors: [
+        { r: 1, c: 4, wrong: '桂', right: '鳜', short: '「水鳜鱼」不是「桂」', note: '「桃花流水鳜鱼肥」——是鱼字旁的「鳜」（鳜鱼），不是桂花的「桂」。' },
+        { r: 2, c: 2, wrong: '立', right: '笠', short: '「箬笠绿」不是「立」', note: '「青箬笠绿蓑衣」——是竹字头的「笠」（斗笠），不是站立的「立」。' }
+      ]
+    },
+    {
+      id: 'saixiaqu', title: '塞下曲', author: '唐 · 卢纶', icon: '🐎', decor: '❄️', decorName: '小雪花',
+      lines: ['月黑雁飞高', '单于夜遁逃', '欲将轻骑逐', '大雪满弓刀'],
+      errors: [
+        { r: 1, c: 3, wrong: '盾', right: '遁', short: '「夜遁逃」不是「盾」', note: '「单于夜遁逃」——是逃跑的「遁」（走之旁），不是盾牌的「盾」。' },
+        { r: 2, c: 3, wrong: '奇', right: '骑', short: '「轻骑逐」不是「奇」', note: '「欲将轻骑逐」——是骑兵的「骑」（马字旁），不是奇怪的「奇」。' }
+      ]
+    },
+    {
+      id: 'langtaosha', title: '浪淘沙', author: '唐 · 刘禹锡', icon: '🌊', decor: '🐚', decorName: '小海螺',
+      lines: ['九曲黄河万里沙', '浪淘风簸自天涯', '如今直上银河去', '同到牵牛织女家'],
+      errors: [
+        { r: 1, c: 3, wrong: '波', right: '簸', short: '「风簸自」不是「波」', note: '「浪淘风簸自天涯」——是竹字头的「簸」（颠簸），不是波浪的「波」。' },
+        { r: 3, c: 2, wrong: '千', right: '牵', short: '「到牵牛」不是「千」', note: '「同到牵牛织女家」——是牵牛的「牵」，不是千万的「千」。' }
+      ]
+    },
+    {
+      id: 'guyuancao', title: '赋得古原草送别', author: '唐 · 白居易', icon: '🌾', decor: '🌾', decorName: '小谷穗',
+      lines: ['离离原上草', '一岁一枯荣', '野火烧不尽', '春风吹又生'],
+      errors: [
+        { r: 1, c: 3, wrong: '苦', right: '枯', short: '「一枯荣」不是「苦」', note: '「一岁一枯荣」——是枯萎的「枯」（木字旁），不是辛苦的「苦」。' },
+        { r: 2, c: 2, wrong: '浇', right: '烧', short: '「火烧不」不是「浇」', note: '「野火烧不尽」——是火烧的「烧」（火字旁），不是浇水的「浇」。' }
+      ]
+    },
+    {
+      id: 'xiaoerchuidao', title: '小儿垂钓', author: '唐 · 胡令能', icon: '🎣', decor: '🧢', decorName: '小草帽',
+      lines: ['蓬头稚子学垂纶', '侧坐莓苔草映身', '路人借问遥招手', '怕得鱼惊不应人'],
+      errors: [
+        { r: 0, c: 6, wrong: '轮', right: '纶', short: '「垂纶」不是「轮」', note: '「蓬头稚子学垂纶」——是绞丝旁的「纶」（钓丝），不是车轮的「轮」。' },
+        { r: 1, c: 2, wrong: '梅', right: '莓', short: '「坐莓苔」不是「梅」', note: '「侧坐莓苔草映身」——是草字头的「莓」（青苔），不是梅花的「梅」。' }
+      ]
+    },
+    {
+      id: 'minnong1', title: '悯农·春种一粒粟', author: '唐 · 李绅', icon: '🌽', decor: '🌽', decorName: '小玉米',
+      lines: ['春种一粒粟', '秋收万颗子', '四海无闲田', '农夫犹饿死'],
+      errors: [
+        { r: 0, c: 4, wrong: '栗', right: '粟', short: '「粒粟」不是「栗」', note: '「春种一粒粟」——是谷子的「粟」（小米），不是板栗的「栗」。' },
+        { r: 3, c: 2, wrong: '尤', right: '犹', short: '「夫犹饿」不是「尤」', note: '「农夫犹饿死」——是还、仍然的「犹」（反犬旁），不是尤其的「尤」。' }
+      ]
+    },
+    {
+      id: 'jiangnanchun', title: '江南春', author: '唐 · 杜牧', icon: '🏯', decor: '🛕', decorName: '小古寺',
+      lines: ['千里莺啼绿映红', '水村山郭酒旗风', '南朝四百八十寺', '多少楼台烟雨中'],
+      errors: [
+        { r: 0, c: 2, wrong: '鹰', right: '莺', short: '「里莺啼」不是「鹰」', note: '「千里莺啼绿映红」——是黄莺的「莺」，不是老鹰的「鹰」。' },
+        { r: 1, c: 5, wrong: '棋', right: '旗', short: '「酒旗风」不是「棋」', note: '「水村山郭酒旗风」——是旗子的「旗」（方字旁），不是下棋的「棋」。' }
+      ]
+    },
+    {
+      id: 'jiangshangyuzhe', title: '江上渔者', author: '宋 · 范仲淹', icon: '🐟', decor: '⛵', decorName: '小帆船',
+      lines: ['江上往来人', '但爱鲈鱼美', '君看一叶舟', '出没风波里'],
+      errors: [
+        { r: 1, c: 2, wrong: '芦', right: '鲈', short: '「爱鲈鱼」不是「芦」', note: '「但爱鲈鱼美」——是鱼字旁的「鲈」（鲈鱼），不是芦苇的「芦」。' },
+        { r: 3, c: 3, wrong: '破', right: '波', short: '「风波里」不是「破」', note: '「出没风波里」——是波浪的「波」（三点水），不是破旧的「破」。' }
+      ]
+    },
+    {
+      id: 'shuhuyin', title: '书湖阴先生壁', author: '宋 · 王安石', icon: '🏡', decor: '🌳', decorName: '小梅树',
+      lines: ['茅檐长扫净无苔', '花木成畦手自栽', '一水护田将绿绕', '两山排闼送青来'],
+      errors: [
+        { r: 0, c: 1, wrong: '瞻', right: '檐', short: '「茅檐长」不是「瞻」', note: '「茅檐长扫净无苔」——是木字旁的「檐」（屋檐），不是瞻望的「瞻」。' },
+        { r: 1, c: 6, wrong: '裁', right: '栽', short: '「自栽」不是「裁」', note: '「花木成畦手自栽」——是栽种的「栽」，不是裁剪的「裁」。' }
+      ]
+    },
+    {
+      id: 'liuyueershiqi', title: '六月二十七日望湖楼醉书', author: '宋 · 苏轼', icon: '⛈️', decor: '💦', decorName: '小水花',
+      lines: ['黑云翻墨未遮山', '白雨跳珠乱入船', '卷地风来忽吹散', '望湖楼下水如天'],
+      errors: [
+        { r: 0, c: 2, wrong: '番', right: '翻', short: '「云翻墨」不是「番」', note: '「黑云翻墨未遮山」——是翻腾的「翻」，不是番号的「番」。' },
+        { r: 1, c: 2, wrong: '挑', right: '跳', short: '「雨跳珠」不是「挑」', note: '「白雨跳珠乱入船」——是跳动的「跳」（足字旁），不是挑担的「挑」。' }
+      ]
+    },
+    {
+      id: 'huichong', title: '惠崇春江晚景', author: '宋 · 苏轼', icon: '🦆', decor: '🐡', decorName: '小河豚',
+      lines: ['竹外桃花三两枝', '春江水暖鸭先知', '蒌蒿满地芦芽短', '正是河豚欲上时'],
+      errors: [
+        { r: 1, c: 4, wrong: '鸦', right: '鸭', short: '「暖鸭先」不是「鸦」', note: '「春江水暖鸭先知」——是鸭子的「鸭」，不是乌鸦的「鸦」。' },
+        { r: 2, c: 5, wrong: '牙', right: '芽', short: '「芦芽短」不是「牙」', note: '「蒌蒿满地芦芽短」——是草字头的「芽」（嫩芽），不是牙齿的「牙」。' }
+      ]
+    },
+    {
+      id: 'xiarijueju', title: '夏日绝句', author: '宋 · 李清照', icon: '⚔️', decor: '🗡️', decorName: '小宝剑',
+      lines: ['生当作人杰', '死亦为鬼雄', '至今思项羽', '不肯过江东'],
+      errors: [
+        { r: 0, c: 2, wrong: '做', right: '作', short: '「当作人」不是「做」', note: '「生当作人杰」——是当作的「作」（单人旁），不是做事的「做」。' },
+        { r: 2, c: 3, wrong: '向', right: '项', short: '「思项羽」不是「向」', note: '「至今思项羽」——是项羽的「项」，不是方向的「向」。' }
+      ]
+    },
+    {
+      id: 'sanqu', title: '三衢道中', author: '宋 · 曾几', icon: '🛤️', decor: '🍋', decorName: '小黄梅',
+      lines: ['梅子黄时日日晴', '小溪泛尽却山行', '绿阴不减来时路', '添得黄鹂四五声'],
+      errors: [
+        { r: 1, c: 2, wrong: '乏', right: '泛', short: '「溪泛尽」不是「乏」', note: '「小溪泛尽却山行」——是泛舟的「泛」（三点水），不是乏力的「乏」。' },
+        { r: 3, c: 3, wrong: '丽', right: '鹂', short: '「黄鹂四」不是「丽」', note: '「添得黄鹂四五声」——是黄鹂鸟的「鹂」（鸟字旁），不是美丽的「丽」。' }
+      ]
+    },
+    {
+      id: 'shier', title: '示儿', author: '宋 · 陆游', icon: '✉️', decor: '📜', decorName: '小诗卷',
+      lines: ['死去元知万事空', '但悲不见九州同', '王师北定中原日', '家祭无忘告乃翁'],
+      errors: [
+        { r: 0, c: 2, wrong: '原', right: '元', short: '「去元知」不是「原」', note: '「死去元知万事空」——是本来、原本的「元」，不是原野的「原」。' },
+        { r: 3, c: 1, wrong: '察', right: '祭', short: '「家祭无」不是「察」', note: '「家祭无忘告乃翁」——是祭祀的「祭」，不是观察的「察」。' }
+      ]
+    },
+    {
+      id: 'qiuye', title: '秋夜将晓出篱门迎凉有感', author: '宋 · 陆游', icon: '🌅', decor: '🌄', decorName: '小远山',
+      lines: ['三万里河东入海', '五千仞岳上摩天', '遗民泪尽胡尘里', '南望王师又一年'],
+      errors: [
+        { r: 1, c: 2, wrong: '刃', right: '仞', short: '「千仞岳」不是「刃」', note: '「五千仞岳上摩天」——是单人旁的「仞」（高度单位），不是刀刃的「刃」。' },
+        { r: 1, c: 5, wrong: '磨', right: '摩', short: '「上摩天」不是「磨」', note: '「五千仞岳上摩天」——是摩天的「摩」（手字底），不是石磨的「磨」。' }
+      ]
+    },
+    {
+      id: 'sishi_q31', title: '四时田园杂兴·其三十一', author: '宋 · 范成大', icon: '🌿', decor: '🥒', decorName: '小黄瓜',
+      lines: ['昼出耘田夜绩麻', '村庄儿女各当家', '童孙未解供耕织', '也傍桑阴学种瓜'],
+      errors: [
+        { r: 0, c: 2, wrong: '云', right: '耘', short: '「出耘田」不是「云」', note: '「昼出耘田夜绩麻」——是耒字旁的「耘」（除草），不是白云的「云」。' },
+        { r: 3, c: 1, wrong: '旁', right: '傍', short: '「也傍桑」不是「旁」', note: '「也傍桑阴学种瓜」——是单人旁的「傍」（靠着），不是旁边的「旁」。' }
+      ]
+    },
+    {
+      id: 'sishi_q25', title: '四时田园杂兴·其二十五', author: '宋 · 范成大', icon: '🐝', decor: '🥬', decorName: '小青菜',
+      lines: ['梅子金黄杏子肥', '麦花雪白菜花稀', '日长篱落无人过', '惟有蜻蜓蛱蝶飞'],
+      errors: [
+        { r: 1, c: 6, wrong: '希', right: '稀', short: '「花稀」不是「希」', note: '「麦花雪白菜花稀」——是稀少的「稀」（禾木旁），不是希望的「希」。' },
+        { r: 3, c: 3, wrong: '挺', right: '蜓', short: '「蜻蜓蛱」不是「挺」', note: '「惟有蜻蜓蛱蝶飞」——是蜻蜓的「蜓」（虫字旁），不是挺立的「挺」。' }
+      ]
+    },
+    {
+      id: 'chunri', title: '春日', author: '宋 · 朱熹', icon: '🌷', decor: '🏵️', decorName: '小春花',
+      lines: ['胜日寻芳泗水滨', '无边光景一时新', '等闲识得东风面', '万紫千红总是春'],
+      errors: [
+        { r: 0, c: 4, wrong: '四', right: '泗', short: '「芳泗水」不是「四」', note: '「胜日寻芳泗水滨」——是三点水的「泗」（泗水河），不是数字四。' },
+        { r: 0, c: 6, wrong: '宾', right: '滨', short: '「水滨」不是「宾」', note: '「胜日寻芳泗水滨」——是三点水的「滨」（水边），不是宾客的「宾」。' }
+      ]
+    },
+    {
+      id: 'guanshu', title: '观书有感', author: '宋 · 朱熹', icon: '📖', decor: '⛲', decorName: '小方塘',
+      lines: ['半亩方塘一鉴开', '天光云影共徘徊', '问渠那得清如许', '为有源头活水来'],
+      errors: [
+        { r: 0, c: 5, wrong: '监', right: '鉴', short: '「一鉴开」不是「监」', note: '「半亩方塘一鉴开」——是镜子的「鉴」（金底），不是监督的「监」。' },
+        { r: 1, c: 5, wrong: '排', right: '徘', short: '「共徘徊」不是「排」', note: '「天光云影共徘徊」——是双人旁的「徘」（徘徊），不是排队的「排」。' }
+      ]
+    },
+    {
+      id: 'tilinandi', title: '题临安邸', author: '宋 · 林升', icon: '🌆', decor: '🏙️', decorName: '小楼台',
+      lines: ['山外青山楼外楼', '西湖歌舞几时休', '暖风熏得游人醉', '直把杭州作汴州'],
+      errors: [
+        { r: 2, c: 6, wrong: '最', right: '醉', short: '「人醉」不是「最」', note: '「暖风熏得游人醉」——是喝醉、陶醉的「醉」（酉字旁），不是最好的「最」。' },
+        { r: 3, c: 5, wrong: '卞', right: '汴', short: '「作汴州」不是「卞」', note: '「直把杭州作汴州」——是三点水的「汴」（汴州），不是姓卞的「卞」。' }
+      ]
+    },
+    {
+      id: 'xiangcunsiyue', title: '乡村四月', author: '宋 · 翁卷', icon: '🐛', decor: '🐛', decorName: '小春蚕',
+      lines: ['绿遍山原白满川', '子规声里雨如烟', '乡村四月闲人少', '才了蚕桑又插田'],
+      errors: [
+        { r: 0, c: 1, wrong: '编', right: '遍', short: '「绿遍山」不是「编」', note: '「绿遍山原白满川」——是走之旁的「遍」（到处），不是编写的「编」。' },
+        { r: 1, c: 1, wrong: '归', right: '规', short: '「子规声」不是「归」', note: '「子规声里雨如烟」——是子规鸟（杜鹃）的「规」，不是回来的「归」。' }
+      ]
+    },
+    {
+      id: 'momei', title: '墨梅', author: '元 · 王冕', icon: '🖋️', decor: '🖋️', decorName: '小墨笔',
+      lines: ['我家洗砚池头树', '朵朵花开淡墨痕', '不要人夸好颜色', '只留清气满乾坤'],
+      errors: [
+        { r: 0, c: 3, wrong: '研', right: '砚', short: '「洗砚池」不是「研」', note: '「我家洗砚池头树」——是石字旁的「砚」（砚台），不是研究的「研」。' },
+        { r: 1, c: 5, wrong: '默', right: '墨', short: '「淡墨痕」不是「默」', note: '「朵朵花开淡墨痕」——是墨汁的「墨」（黑土），不是沉默的「默」。' }
+      ]
+    },
+    {
+      id: 'shihuiyin', title: '石灰吟', author: '明 · 于谦', icon: '⛰️', decor: '🧱', decorName: '小石砖',
+      lines: ['千锤万凿出深山', '烈火焚烧若等闲', '粉骨碎身浑不怕', '要留清白在人间'],
+      errors: [
+        { r: 0, c: 1, wrong: '垂', right: '锤', short: '「千锤万」不是「垂」', note: '「千锤万凿出深山」——是金字旁的「锤」（锤打），不是垂下的「垂」。' },
+        { r: 2, c: 4, wrong: '混', right: '浑', short: '「身浑不」不是「混」', note: '「粉骨碎身浑不怕」——是浑身、全的「浑」（三点水），不是混合的「混」。' }
+      ]
+    },
+    {
+      id: 'zhushi', title: '竹石', author: '清 · 郑燮', icon: '🎋', decor: '🎋', decorName: '小翠竹',
+      lines: ['咬定青山不放松', '立根原在破岩中', '千磨万击还坚劲', '任尔东西南北风'],
+      errors: [
+        { r: 2, c: 1, wrong: '摩', right: '磨', short: '「千磨万」不是「摩」', note: '「千磨万击还坚劲」——是磨炼的「磨」（石字底），不是摩天的「摩」。' },
+        { r: 2, c: 5, wrong: '艰', right: '坚', short: '「还坚劲」不是「艰」', note: '「千磨万击还坚劲」——是坚强的「坚」（土字底），不是艰难的「艰」。' }
+      ]
+    },
+    {
+      id: 'jihai', title: '己亥杂诗', author: '清 · 龚自珍', icon: '✒️', decor: '⚡', decorName: '小风雷',
+      lines: ['九州生气恃风雷', '万马齐喑究可哀', '我劝天公重抖擞', '不拘一格降人才'],
+      errors: [
+        { r: 0, c: 4, wrong: '持', right: '恃', short: '「气恃风」不是「持」', note: '「九州生气恃风雷」——是依靠的「恃」（竖心旁），不是拿着的「持」。' },
+        { r: 1, c: 3, wrong: '音', right: '喑', short: '「齐喑究」不是「音」', note: '「万马齐喑究可哀」——是口字旁的「喑」（哑），不是声音的「音」。' }
+      ]
     }
   ];
 
@@ -351,38 +688,58 @@
   const PET_BY_ID = {};
   PETS.forEach(function (pt) { PET_BY_ID[pt.id] = pt; });
 
-  /* ---------- 小书房家具（墨点商店购买）+ 自由摆放 ---------- */
+  /* ---------- 小窝家具（墨点商店购买）+ 自由摆放（2026-12-20 小窝改版：15 件手绘风 SVG 家具） ---------- */
   const STARTER_FURNI = ['chair', 'vase'];
   const FURNI = [
-    { id: 'chair', emoji: '🪑', name: '小椅子', price: 30, size: 36 },
-    { id: 'vase', emoji: '🌷', name: '小花瓶', price: 35, size: 32 },
-    { id: 'teapot', emoji: '🫖', name: '小茶壶', price: 35, size: 34 },
-    { id: 'kite', emoji: '🪁', name: '小风筝', price: 35, size: 34 },
-    { id: 'lamp', emoji: '💡', name: '小台灯', price: 40, size: 34 },
-    { id: 'abacus', emoji: '🧮', name: '小算盘', price: 40, size: 34 },
-    { id: 'fuzi', emoji: '🧧', name: '小福字', price: 45, size: 34 },
-    { id: 'yueqin', emoji: '🪕', name: '小月琴', price: 50, size: 38 },
-    { id: 'clock', emoji: '🕰️', name: '小座钟', price: 55, size: 38 },
-    { id: 'cabinet', emoji: '🗄️', name: '小书柜', price: 70, size: 46 },
-    { id: 'sofa', emoji: '🛋️', name: '小软榻', price: 90, size: 52 },
-    { id: 'bed', emoji: '🛏️', name: '小木床', price: 100, size: 52 }
+    { id: 'chair', emoji: '🪑', name: '小椅子', price: 30, size: 34 },
+    { id: 'vase', emoji: '🌷', name: '小花瓶', price: 35, size: 30 },
+    { id: 'teapot', emoji: '🫖', name: '小茶壶', price: 35, size: 32 },
+    { id: 'kite', emoji: '🪁', name: '小风筝', price: 35, size: 32 },
+    { id: 'lamp', emoji: '💡', name: '小台灯', price: 40, size: 32 },
+    { id: 'abacus', emoji: '🧮', name: '小算盘', price: 40, size: 32 },
+    { id: 'fuzi', emoji: '🧧', name: '小福字', price: 45, size: 32 },
+    { id: 'yueqin', emoji: '🪕', name: '小月琴', price: 50, size: 34 },
+    { id: 'clock', emoji: '🕰️', name: '小座钟', price: 55, size: 34 },
+    { id: 'cabinet', emoji: '🗄️', name: '小书柜', price: 70, size: 40 },
+    { id: 'sofa', emoji: '🛋️', name: '小软榻', price: 90, size: 44 },
+    { id: 'bed', emoji: '🛏️', name: '小木床', price: 100, size: 44 },
+    { id: 'nest', emoji: '🪺', name: '小软窝', price: 25, size: 40 },
+    { id: 'bowl', emoji: '🥣', name: '小食盆', price: 25, size: 28 },
+    { id: 'yarn', emoji: '🧶', name: '毛线球', price: 45, size: 28 }
   ];
   const FURNI_BY_ID = {};
   FURNI.forEach(function (f) { FURNI_BY_ID[f.id] = f; });
-  const ROOM_REF_W = 351, ROOM_REF_H = 423;
-  // 35 个诗签装饰默认位（中心点 %：5 排墙架，前两排在窗右侧 5+5，下面整墙 8+8+9）
+  /* 15 件小窝家具手绘风 SVG（与粉色贴纸 UI 同一套描边/配色，不依赖外部图片，零违和感） */
+  const FURNI_ART = {
+    chair: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="15" y="9" width="34" height="29" rx="10" fill="#f7c993"/><rect x="19" y="13" width="26" height="19" rx="7" fill="#fff4e2"/><path d="M32 25.5c-4-3.8-8-1-6 2.5 1 2 4 3.8 6 5 2-1.2 5-3 6-5 2-3.5-2-6.3-6-2.5z" fill="#ff8fae" stroke="none"/><rect x="8" y="32" width="48" height="16" rx="8" fill="#ffb3cc"/><path d="M14 36h10" stroke="#fff" stroke-width="2.4" opacity=".8"/><rect x="15" y="47" width="7" height="11" rx="3.5" fill="#e8b78a"/><rect x="42" y="47" width="7" height="11" rx="3.5" fill="#e8b78a"/></g></svg>',
+    vase: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M27 23c-1-6 2-10 2-13M37 23c1-6-2-10-2-13M31 36c-2-9-6-12-6-18M33 36c2-9 7-12 7-18" fill="none" stroke="#6fbf9c"/><circle cx="23" cy="15" r="5" fill="#ffb3cc"/><circle cx="23" cy="15" r="1.8" fill="#ffe08a" stroke="none"/><circle cx="43" cy="14" r="5" fill="#ffe08a"/><path d="M38 14c1-5 9-5 10 0" fill="#ffb3cc"/><path d="M22 35h20c1 4 5 6 5 11 0 6-6 10-15 10s-15-4-15-10c0-5 4-7 5-11z" fill="#fff4e2"/><path d="M20 44c4 3 20 3 24 0" fill="none" stroke="#ffb3cc" stroke-width="3"/><path d="M24 38c-1 4 0 8 1 11" fill="none" stroke="#fff" stroke-width="2.4" opacity=".9"/></g></svg>',
+    teapot: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M31 17c-2-4 2-6 0-10M37 17c-2-4 2-6 0-10" fill="none" stroke="#f0a6bd"/><path d="M12 36c5-6 10-6 13-3" fill="none"/><path d="M48 31c9 0 9 13 0 13" fill="none"/><ellipse cx="32" cy="40" rx="19" ry="14" fill="#fff4e2"/><path d="M16 37c6 4 26 4 32 0" fill="none" stroke="#ffb3cc" stroke-width="2.4"/><path d="M24 26c0-4 16-4 16 0" fill="#bdeede"/><rect x="26" y="22" width="12" height="5" rx="2.5" fill="#ffb3cc"/><circle cx="32" cy="20" r="3.4" fill="#ffe08a"/><circle cx="25" cy="43" r="2.2" fill="#ff8fae" stroke="none"/><circle cx="39" cy="43" r="2.2" fill="#ff8fae" stroke="none"/><path d="M21 52h22" stroke="#e8b78a" stroke-width="3"/></g></svg>',
+    kite: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M32 47c3 5 0 8 3 12" fill="none"/><path d="M33 52l5 2-5 2z" fill="#ffe08a"/><path d="M36 57l-5 2 5 2z" fill="#bdeede"/><path d="M32 5l20 18-20 21-20-21z" fill="#ffb3cc"/><path d="M32 5l20 18H32z" fill="#ffe9a8"/><path d="M32 44l20-21H32z" fill="#fff4e2"/><path d="M32 5v39M12 23h40" fill="none"/></g></svg>',
+    lamp: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="32" cy="30" r="20" fill="#fff2bf" opacity=".65" stroke="none"/><rect x="29" y="30" width="6" height="20" rx="3" fill="#e8b78a"/><ellipse cx="32" cy="53" rx="14" ry="5" fill="#e8b78a"/><path d="M18 29l5-17h18l5 17z" fill="#ffe08a"/><path d="M23 12h18" stroke-width="2.6"/><path d="M20 24c7 3 17 3 24 0" fill="none" stroke="#ffb3cc" stroke-width="2.6"/><path d="M32 28.5c-2.4-2-4.6-.4-3.4 1.6.6 1 2.2 2 3.4 2.8 1.2-.8 2.8-1.8 3.4-2.8 1.2-2-1-3.6-3.4-1.6z" fill="#ff8fae" stroke="none"/></g></svg>',
+    abacus: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="14" width="48" height="36" rx="8" fill="#f7c993"/><rect x="13" y="19" width="38" height="26" rx="4" fill="#fff7ea"/><path d="M13 27h38M13 35.5h38" stroke="#d9b28c" stroke-width="1.8"/><circle cx="22" cy="23" r="3.2" fill="#ffb3cc"/><circle cx="37" cy="23" r="3.2" fill="#ffb3cc"/><circle cx="45" cy="23" r="3.2" fill="#ffe08a"/><circle cx="19" cy="31.5" r="3.2" fill="#bdeede"/><circle cx="27" cy="31.5" r="3.2" fill="#bdeede"/><circle cx="43" cy="31.5" r="3.2" fill="#ffb3cc"/><circle cx="25" cy="40" r="3.2" fill="#ffe08a"/><circle cx="41" cy="40" r="3.2" fill="#bcdcff"/><rect x="14" y="50" width="7" height="6" rx="3" fill="#e8b78a"/><rect x="43" y="50" width="7" height="6" rx="3" fill="#e8b78a"/></g></svg>',
+    fuzi: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M32 5l25 27-25 27L7 32z" fill="#ef6a86"/><path d="M32 11l19 21-19 21-19-21z" fill="none" stroke="#ffe08a" stroke-width="1.8" stroke-dasharray="4 3"/><text x="32" y="40" text-anchor="middle" font-size="23" font-family="Kaiti SC, STKaiti, KaiTi, serif" font-weight="700" fill="#ffe08a" stroke="none">福</text><circle cx="32" cy="8" r="2.6" fill="#ffe08a"/></g></svg>',
+    yueqin: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="28.5" y="7" width="7" height="22" rx="3.5" fill="#d49a6a"/><rect x="25" y="5" width="14" height="6" rx="3" fill="#f7c993"/><circle cx="24" cy="9" r="2.4" fill="#ffe08a"/><circle cx="40" cy="9" r="2.4" fill="#ffe08a"/><circle cx="32" cy="40" r="16" fill="#f7c993"/><circle cx="32" cy="40" r="10.5" fill="#fff4e2"/><path d="M29.5 10v38M34.5 10v38" stroke="#b65c79" stroke-width="1.2"/><rect x="27" y="44" width="10" height="3.5" rx="1.7" fill="#e8b78a"/><path d="M32 56v3" fill="none"/><path d="M28.5 58l3.5 3 3.5-3" fill="#ef6a86"/><circle cx="23" cy="36" r="2" fill="#ffb3cc" stroke="none"/><circle cx="41" cy="44" r="2" fill="#bdeede" stroke="none"/></g></svg>',
+    clock: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="18" cy="15" r="6" fill="#ffe08a"/><circle cx="46" cy="15" r="6" fill="#ffe08a"/><rect x="15" y="51" width="8" height="7" rx="3" fill="#ffb3cc"/><rect x="41" y="51" width="8" height="7" rx="3" fill="#ffb3cc"/><circle cx="32" cy="34" r="20" fill="#ffd9e6"/><circle cx="32" cy="34" r="15" fill="#fffaf5"/><path d="M32 34V24M32 34l7 4" fill="none" stroke-width="2.6"/><circle cx="32" cy="34" r="2.2" fill="#ef6a86"/><circle cx="32" cy="23" r="1.3" fill="#b65c79" stroke="none"/><circle cx="43" cy="34" r="1.3" fill="#b65c79" stroke="none"/><circle cx="32" cy="45" r="1.3" fill="#b65c79" stroke="none"/><circle cx="21" cy="34" r="1.3" fill="#b65c79" stroke="none"/></g></svg>',
+    cabinet: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="10" y="8" width="44" height="48" rx="8" fill="#e8b78a"/><rect x="15" y="13" width="34" height="15" rx="4" fill="#fff7ea"/><rect x="15" y="33" width="34" height="18" rx="4" fill="#fff7ea"/><rect x="17" y="16" width="5" height="12" rx="1.5" fill="#ffb3cc"/><rect x="23" y="18" width="4" height="10" rx="1.5" fill="#bdeede"/><rect x="28" y="15" width="5" height="13" rx="1.5" fill="#ffe08a"/><rect x="34" y="19" width="4" height="9" rx="1.5" fill="#bcdcff"/><path d="M41 28c0-6 7-6 7 0" fill="#6fbf9c"/><rect x="39" y="24" width="9" height="5" rx="2" fill="#ffb3cc"/><rect x="18" y="38" width="12" height="4" rx="2" fill="#ffb3cc"/><rect x="19" y="43" width="12" height="4" rx="2" fill="#bdeede"/><rect x="35" y="40" width="8" height="7" rx="2" fill="#ffe08a"/></g></svg>',
+    sofa: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="10" y="14" width="44" height="28" rx="12" fill="#ffb3cc"/><rect x="17" y="20" width="13" height="13" rx="6" fill="#ffd9e6"/><rect x="34" y="20" width="13" height="13" rx="6" fill="#ffd9e6"/><rect x="6" y="32" width="52" height="17" rx="8.5" fill="#ff9db8"/><rect x="4" y="25" width="10" height="21" rx="5" fill="#ffd9e6"/><rect x="50" y="25" width="10" height="21" rx="5" fill="#ffd9e6"/><path d="M32 35.5c-4-3.8-8-1-6 2.2 1 1.9 4 3.6 6 4.8 2-1.2 5-2.9 6-4.8 2-3.2-2-6-6-2.2z" fill="#ffe08a"/><rect x="12" y="49" width="6" height="8" rx="3" fill="#e8b78a"/><rect x="46" y="49" width="6" height="8" rx="3" fill="#e8b78a"/></g></svg>',
+    bed: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="7" y="10" width="12" height="38" rx="6" fill="#f7c993"/><rect x="45" y="32" width="11" height="21" rx="5" fill="#f7c993"/><rect x="14" y="32" width="38" height="15" rx="7" fill="#fff4e2"/><rect x="17" y="25" width="17" height="12" rx="5" fill="#fffaf5"/><path d="M27 35h24c3 0 4 2 4 4v6c0 2-1 4-4 4H27c-2 0-4-2-4-4v-6c0-2 2-4 4-4z" fill="#ffb3cc"/><path d="M25 39h30" stroke="#fff4e2" stroke-width="2.4"/><path d="M37 45.5c-2.6-2.6-5.4-.8-4 1.4.7 1.2 2.7 2.4 4 3.2 1.3-.8 3.3-2 4-3.2 1.4-2.2-1.4-4-4-1.4z" fill="#fff" stroke="none"/><path d="M13 48v8M50 48v8" stroke-width="2.6"/><path d="M9 14c2-2 6-2 8 0" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/></g></svg>',
+    nest: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 33c0 13 10 23 24 23s24-10 24-23z" fill="#f2c9a0"/><path d="M13 40c6 3 12 4 19 4s13-1 19-4M11 47c7 3 13 5 21 5s14-2 21-5" fill="none" stroke="#d9a877" stroke-width="1.8"/><ellipse cx="32" cy="32" rx="24" ry="10" fill="#ffd9e6"/><ellipse cx="32" cy="31" rx="17" ry="6" fill="#fff4e2"/><path d="M32 33.5c-2.4-2.2-4.8-.6-3.6 1.2.6 1 2.4 2 3.6 2.8 1.2-.8 3-1.8 3.6-2.8 1.2-1.8-1.2-3.4-3.6-1.2z" fill="#ff8fae" stroke="none"/><path d="M50 36c4 0 5-4 3-7" fill="none" stroke="#ffb3cc" stroke-width="2.4"/></g></svg>',
+    bowl: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M10 30h44c0 13-9 22-22 22S10 43 10 30z" fill="#ffb3cc"/><ellipse cx="32" cy="30" rx="22" ry="7" fill="#fff7ea"/><path d="M14 33c1 8 5 13 10 16" fill="none" stroke="#fff" stroke-width="2.4" opacity=".8"/><circle cx="25" cy="29" r="3" fill="#e8b78a" stroke-width="1.6"/><circle cx="33" cy="27" r="3" fill="#d49a6a" stroke-width="1.6"/><circle cx="41" cy="30" r="3" fill="#e8b78a" stroke-width="1.6"/><circle cx="32" cy="43" r="4" fill="#fff" stroke="none"/><circle cx="25" cy="39.5" r="2" fill="#fff" stroke="none"/><circle cx="31" cy="37.5" r="2" fill="#fff" stroke="none"/><circle cx="37" cy="37.5" r="2" fill="#fff" stroke="none"/><circle cx="42" cy="40" r="2" fill="#fff" stroke="none"/><rect x="22" y="53" width="20" height="5" rx="2.5" fill="#ffd9e6"/></g></svg>',
+    yarn: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M42 45c6 5 11 3 15 8" fill="none" stroke="#ff8fae"/><path d="M28 19c-10 0-17 8-17 17s8 17 17 17 18-7 18-17-8-17-18-17z" fill="#ffb3cc"/><path d="M15 32c8 4 20 3 28-4M13 42c10 2 24-2 32-12M20 50c8-1 18-7 23-16M31 53c4-6 6-14 4-20" fill="none" stroke="#fff" stroke-width="1.8" opacity=".85"/><path d="M43 11l12 9M50 8l-9 12" stroke="#e8b78a" stroke-width="3"/><circle cx="55" cy="20" r="2.6" fill="#ffe08a"/><circle cx="41" cy="8" r="2.6" fill="#ffe08a"/></g></svg>'
+  };
+  function furniSvg(id) { return FURNI_ART[id] || ''; }
+  const ROOM_REF_W = 351, ROOM_REF_H = 553;
+  const ROOM_DECOR_MAX = 12; // 诗签展示墙最多同时摆 12 枚（6 × 2，最新点亮的），其余收在诗签册里可随时换着摆
+  // 12 个诗签展示位（中心点 %：6 列 × 2 排）
   const DECOR_SLOTS = [
-    { x: 42, y: 5.7 }, { x: 54, y: 5.7 }, { x: 66, y: 5.7 }, { x: 78, y: 5.7 }, { x: 90, y: 5.7 },
-    { x: 42, y: 15.4 }, { x: 54, y: 15.4 }, { x: 66, y: 15.4 }, { x: 78, y: 15.4 }, { x: 90, y: 15.4 },
-    { x: 6.5, y: 25.1 }, { x: 19, y: 25.1 }, { x: 31.5, y: 25.1 }, { x: 44, y: 25.1 }, { x: 56.5, y: 25.1 }, { x: 69, y: 25.1 }, { x: 81.5, y: 25.1 }, { x: 94, y: 25.1 },
-    { x: 6.5, y: 34.8 }, { x: 19, y: 34.8 }, { x: 31.5, y: 34.8 }, { x: 44, y: 34.8 }, { x: 56.5, y: 34.8 }, { x: 69, y: 34.8 }, { x: 81.5, y: 34.8 }, { x: 94, y: 34.8 },
-    { x: 5.5, y: 44.4 }, { x: 16.5, y: 44.4 }, { x: 27.5, y: 44.4 }, { x: 38.5, y: 44.4 }, { x: 49.5, y: 44.4 }, { x: 60.5, y: 44.4 }, { x: 71.5, y: 44.4 }, { x: 82.5, y: 44.4 }, { x: 93.5, y: 44.4 }
+    { x: 13.3, y: 31.5 }, { x: 28, y: 31.5 }, { x: 42.7, y: 31.5 }, { x: 57.3, y: 31.5 }, { x: 72, y: 31.5 }, { x: 86.7, y: 31.5 },
+    { x: 13.3, y: 47.5 }, { x: 28, y: 47.5 }, { x: 42.7, y: 47.5 }, { x: 57.3, y: 47.5 }, { x: 72, y: 47.5 }, { x: 86.7, y: 47.5 }
   ];
-  // 12 件家具默认位（地板两侧 4 列 × 3 行，避开中间诗喵）
+  // 15 件家具默认位（地板区：上排 7 件、两侧各 4 件，避开中间诗喵与底部萌宠）
   const FURNI_SLOTS = [
-    { x: 9, y: 59.1 }, { x: 91, y: 59.1 }, { x: 25, y: 59.1 }, { x: 75, y: 59.1 },
-    { x: 9, y: 72.3 }, { x: 91, y: 72.3 }, { x: 25, y: 72.3 }, { x: 75, y: 72.3 },
-    { x: 9, y: 85.6 }, { x: 91, y: 85.6 }, { x: 25, y: 85.6 }, { x: 75, y: 85.6 }
+    { x: 8, y: 68 }, { x: 22, y: 68 }, { x: 36, y: 68 }, { x: 50, y: 68 }, { x: 64, y: 68 }, { x: 78, y: 68 },
+    { x: 92, y: 68 }, { x: 10, y: 79.5 }, { x: 26, y: 79.5 }, { x: 74, y: 79.5 }, { x: 90, y: 79.5 }, { x: 10, y: 89.5 },
+    { x: 26, y: 89.5 }, { x: 74, y: 89.5 }, { x: 90, y: 89.5 }
   ];
 
   /* ---------- 存档 ---------- */
@@ -404,7 +761,7 @@
           if (s.petOutfits && typeof s.petOutfits === 'object') {
             Object.keys(s.petOutfits).forEach(function (k) { if (typeof s.petOutfits[k] === 'string') out.petOutfits[k] = s.petOutfits[k]; });
           }
-          // 2026-12-19 小书房家具 / 自由布局（旧档缺字段补默认）
+          // 2026-12-19 小窝家具 / 自由布局（旧档缺字段补默认）
           out.furni = Array.isArray(s.furni)
             ? s.furni.filter(function (id, idx, arr) { return !!FURNI_BY_ID[id] && arr.indexOf(id) === idx; })
             : STARTER_FURNI.slice();
@@ -413,11 +770,14 @@
             out.room.custom = !!s.room.custom;
             const lay = s.room.layout;
             if (lay && typeof lay === 'object') {
+              let decorKept = 0;
               Object.keys(lay).forEach(function (k) {
                 let ownedKey = false;
                 if (k.charAt(0) === 'd') {
                   const n = parseInt(k.slice(1), 10);
                   ownedKey = ('d' + n === k) && n >= 0 && n < POEMS.length && !!out.poems[POEMS[n].id];
+                  if (ownedKey && decorKept >= ROOM_DECOR_MAX) return;
+                  if (ownedKey) decorKept++;
                 } else if (k.slice(0, 2) === 'f_') {
                   ownedKey = !!FURNI_BY_ID[k.slice(2)] && out.furni.indexOf(k.slice(2)) !== -1;
                 }
@@ -446,7 +806,7 @@
   function doneCount() { return decorCount(); }
   function totalStars() { return POEMS.reduce(function (n, _, i) { return n + bestStars(i); }, 0); }
 
-  /* ---------- 小书房家具 / 自由摆放 helpers ---------- */
+  /* ---------- 小窝家具 / 自由摆放 helpers ---------- */
   function furniOwned(id) { return save.furni.indexOf(id) !== -1; }
   function validRoomKey(k) {
     if (typeof k !== 'string') return false;
@@ -462,7 +822,7 @@
   function roomKeyMeta(k) {
     if (k.charAt(0) === 'd') {
       const i = parseInt(k.slice(1), 10), p = POEMS[i];
-      return { key: k, kind: 'decor', idx: i, emoji: p.decor, name: p.decorName, size: 27 };
+      return { key: k, kind: 'decor', idx: i, emoji: p.decor, name: p.decorName, size: 34 };
     }
     const f = FURNI_BY_ID[k.slice(2)];
     return { key: k, kind: 'furni', id: f.id, emoji: f.emoji, name: f.name, size: f.size };
@@ -473,18 +833,25 @@
     const hy = (meta.size / 2 + 2) / ROOM_REF_H * 100;
     return { x: Math.round(U.clamp(Number(x) || 0, hx, 100 - hx) * 10) / 10, y: Math.round(U.clamp(Number(y) || 0, hy, 100 - hy) * 10) / 10 };
   }
+  function autoDecorIndices() {
+    const out = [];
+    for (let i = POEMS.length - 1; i >= 0 && out.length < ROOM_DECOR_MAX; i--) { if (isDone(i)) out.push(i); }
+    return out.sort(function (a, b) { return a - b; });
+  }
   function autoRoomLayout() {
     const lay = {};
-    POEMS.forEach(function (_, i) { if (isDone(i)) lay['d' + i] = { x: DECOR_SLOTS[i].x, y: DECOR_SLOTS[i].y }; });
+    autoDecorIndices().forEach(function (i, si) { lay['d' + i] = { x: DECOR_SLOTS[si].x, y: DECOR_SLOTS[si].y }; });
     FURNI.forEach(function (f, i) { if (furniOwned(f.id)) lay['f_' + f.id] = { x: FURNI_SLOTS[i].x, y: FURNI_SLOTS[i].y }; });
     return lay;
   }
   function roomPositions() {
     if (!save.room || !save.room.custom) return autoRoomLayout();
     const out = {};
+    let decorN = 0;
     const lay = (save.room && save.room.layout) || {};
     Object.keys(lay).forEach(function (k) {
       if (!roomKeyOwned(k)) return;
+      if (k.charAt(0) === 'd') { if (decorN >= ROOM_DECOR_MAX) return; decorN++; }
       const p = lay[k];
       if (!p) return;
       out[k] = clampRoomPos(k, p.x, p.y);
@@ -544,13 +911,13 @@
   let tab = 'home';      // home | book | room
   let play = null;       // 当前关卡运行态
   let tickTimer = null;
-  let roomPending = '';  // 小书房：待摆放的家具/装饰 key
-  let roomSelected = ''; // 小书房：房间里已选中的物品 key
+  let roomPending = '';  // 小窝：待摆放的家具/装饰 key
+  let roomSelected = ''; // 小窝：房间里已选中的物品 key
 
   function closeOverlay() { XJ.overlay.close(); }
 
   /* =========================================================
-     页面：Tab（闯关 / 诗册 / 小书房）
+     页面：Tab（闯关 / 诗册 / 小窝）
      ========================================================= */
   function renderTab() {
     disposeStage();
@@ -620,7 +987,7 @@
       right = '<span class="lv-stars">' + starStr(bestStars(i)) + '</span><span class="lv-go">再玩 ›</span>';
     } else {
       icon = p.icon;
-      sub = p.errors.length + ' 个错字 · 接诗 ' + B_TARGET_PAIRS + ' 联';
+      sub = p.errors.length + ' 个错字 · 接诗 ' + targetPairs(p) + ' 联';
       right = '<span class="lv-go">去闯关 ›</span>';
     }
     return '<button class="level-card' + (!unlocked ? ' locked' : '') + (done ? ' done' : '') + '" data-lv="' + i + '" type="button">' +
@@ -674,7 +1041,7 @@
         '<div class="page-sub">每收齐一首诗，点亮一张诗签；点一下点亮的诗签，就能看全诗和易错字喵～</div>' +
       '</div>' +
       '<div class="poem-grid">' + POEMS.map(bookCardHtml).join('') + '</div>' +
-      '<div class="foot-note">集齐 ' + POEMS.length + ' 张诗签，小书房就装满啦！</div>';
+      '<div class="foot-note">集齐 ' + POEMS.length + ' 张诗签，小窝就装满啦！</div>';
   }
 
   function bookCardHtml(p, i) {
@@ -719,7 +1086,7 @@
       '<h2>' + U.esc(p.title) + ' · 诗笺卡</h2>' +
       '<div class="sub">' + U.esc(p.author) + ' · <span class="stars-inline">' + starStr(bestStars(i)) + '</span></div>' +
       poemCardHtml(p) +
-      '<div class="unlock-line">🏠 小书房装饰：<b>' + p.decor + ' ' + U.esc(p.decorName) + '</b></div>' +
+      '<div class="unlock-line">🏠 小窝装饰：<b>' + p.decor + ' ' + U.esc(p.decorName) + '</b></div>' +
       '<div class="acts">' +
         '<button class="btn primary block" id="ovPoemShare" type="button">🎉 晒一晒这张诗签</button>' +
         '<button class="btn ghost block" id="ovPoemClose" type="button">收起</button>' +
@@ -1020,7 +1387,7 @@
         '<div class="page-sub">点下面的萌宠卡片就能请它上台（3D 立体）；每来一只新伙伴送 <b>' + PET_MEET_GIFT + ' 墨点</b>。点「投喂」花 ' + PET_FEED_COST + ' 墨点加 1 颗心，集满 ' + PET_HEARTS_MAX + ' 心一次性奖励 <b>' + PET_FULL_REWARD + ' 墨点</b>！</div>' +
       '</div>' +
       '<div class="pet-grid">' + PETS.map(petCardHtml).join('') + '</div>' +
-      '<div class="foot-note">点萌宠会和你打招呼；去「装扮」页给每只萌宠挑衣服，解锁的萌宠还会去小书房陪你喵～</div>';
+      '<div class="foot-note">点萌宠会和你打招呼；去「装扮」页给每只萌宠挑衣服，解锁的萌宠还会去小窝陪你喵～</div>';
   }
 
   function petCardHtml(pt) {
@@ -1162,7 +1529,7 @@
       XJ.overlay.open('' +
         '<div class="sheet-cat emoji-cat">' + petPic + '</div>' +
         '<h2>最佳拍档 · ' + U.esc(pt.name) + '！</h2>' +
-        '<div class="sub">亲密度集满 ' + PET_HEARTS_MAX + ' 心，奖励 <b>+' + PET_FULL_REWARD + ' 墨点</b>！<br>「' + U.esc(pt.name) + '」会一直在小书房陪你背诗喵～</div>' +
+        '<div class="sub">亲密度集满 ' + PET_HEARTS_MAX + ' 心，奖励 <b>+' + PET_FULL_REWARD + ' 墨点</b>！<br>「' + U.esc(pt.name) + '」会一直在小窝陪你背诗喵～</div>' +
         '<div class="stats">' +
           '<div class="stat"><b>+' + PET_FULL_REWARD + '</b><span>宠物奖励墨点</span></div>' +
           '<div class="stat"><b>' + PET_HEARTS_MAX + ' / ' + PET_HEARTS_MAX + '</b><span>亲密度</span></div>' +
@@ -1180,7 +1547,7 @@
     }
   }
 
-  /* ---------- 小书房（小屋）：家具商店 + 自由摆放 ---------- */
+  /* ---------- 小窝（小屋）：家具商店 + 自由摆放 ---------- */
   function roomHtml() {
     const got = decorCount();
     const full = got === POEMS.length;
@@ -1188,31 +1555,46 @@
     const positions = roomPositions();
     const ownedFurni = FURNI.filter(function (f) { return furniOwned(f.id); });
     const cap = full
-      ? '诗喵的小书房装满啦！' + POEMS.length + ' 张诗签 + ' + petIds.length + ' 只萌宠都来陪你喵 ✨ 家具 ' + ownedFurni.length + '/' + FURNI.length + ' 件'
+      ? '诗喵的小窝装满啦！' + POEMS.length + ' 张诗签 + ' + petIds.length + ' 只萌宠都来陪你喵 ✨ 展示墙 12 枚 · 家具 ' + ownedFurni.length + '/' + FURNI.length + ' 件'
       : got === 0
-        ? '收齐一首诗，解锁一件小屋装饰；集齐 ' + POEMS.length + ' 件把诗喵的小书房装满！还能用墨点添置小家具～'
+        ? '收齐一首诗，解锁一件小窝装饰；集齐 ' + POEMS.length + ' 件把诗喵的小窝装满！诗签墙展示 12 枚，其余点下方诗签册换着摆～'
         : '已解锁 ' + got + ' 件装饰 · 萌宠 ' + petIds.length + '/' + PETS.length + ' · 再收 ' + (POEMS.length - got) + ' 首就满啦！';
 
-    // 35 个诗签装饰位：已拥有且摆出来的可拖拽/收纳；未拥有/收纳中的留半透明虚位（保持 35 个 .ritem 展示）
+    // 诗签展示墙：最多同时摆 12 枚（默认自动摆最新点亮的 12 枚，其余在下方诗签册可点选换着摆）
     let decorRoomHtml = '';
+    const placedDecor = [];
     POEMS.forEach(function (p, i) {
       const key = 'd' + i;
-      const owned = isDone(i);
-      if (owned && positions[key]) {
-        const pos = positions[key];
-        decorRoomHtml += '<button type="button" class="ritem room-item on' + (roomSelected === key ? ' sel' : '') + '" data-item="' + i + '" data-key="' + key + '" style="left:' + pos.x + '%;top:' + pos.y + '%;width:27px;height:27px" aria-label="' + U.esc(p.decorName) + '"><span class="ri-ic">' + p.decor + '</span></button>';
-      } else {
-        const s = DECOR_SLOTS[i];
-        decorRoomHtml += '<span class="ritem ghost' + (owned ? ' stored' : '') + '" data-item="' + i + '" aria-hidden="true" style="left:' + s.x + '%;top:' + s.y + '%;width:27px;height:27px"><span class="ri-ic">' + p.decor + '</span></span>';
-      }
+      if (isDone(i) && positions[key] && placedDecor.length < ROOM_DECOR_MAX) placedDecor.push(i);
     });
+    placedDecor.forEach(function (i) {
+      const p = POEMS[i], key = 'd' + i, pos = positions[key];
+      decorRoomHtml += '<button type="button" class="ritem room-item on' + (roomSelected === key ? ' sel' : '') + '" data-item="' + i + '" data-key="' + key + '" style="left:' + pos.x + '%;top:' + pos.y + '%;width:34px;height:34px" aria-label="' + U.esc(p.decorName) + '"><span class="ri-ic">' + p.decor + '</span></button>';
+    });
+    const placedSet = {};
+    placedDecor.forEach(function (i) { placedSet[i] = true; });
+    let ghostNeed = Math.max(0, ROOM_DECOR_MAX - placedDecor.length), ghostDone = 0;
+    for (let gi = 0; gi < POEMS.length && ghostDone < ghostNeed; gi++) {
+      if (placedSet[gi]) continue;
+      const gs = DECOR_SLOTS[ghostDone];
+      decorRoomHtml += '<span class="ritem ghost' + (isDone(gi) ? ' stored' : '') + '" data-item="' + gi + '" aria-hidden="true" style="left:' + gs.x + '%;top:' + gs.y + '%;width:34px;height:34px"><span class="ri-ic">' + POEMS[gi].decor + '</span></span>';
+      ghostDone++;
+    }
     let furniRoomHtml = '';
     FURNI.forEach(function (f) {
       const key = 'f_' + f.id;
       if (!furniOwned(f.id) || !positions[key]) return;
       const pos = positions[key];
-      furniRoomHtml += '<button type="button" class="fitem room-item' + (roomSelected === key ? ' sel' : '') + (roomPending === key ? ' pending' : '') + '" data-fid="' + f.id + '" data-key="' + key + '" style="left:' + pos.x + '%;top:' + pos.y + '%;width:' + f.size + 'px;height:' + f.size + 'px;font-size:' + Math.round(f.size * 0.78) + 'px" aria-label="' + U.esc(f.name) + '"><span class="ri-ic">' + f.emoji + '</span></button>';
+      furniRoomHtml += '<button type="button" class="fitem room-item' + (roomSelected === key ? ' sel' : '') + (roomPending === key ? ' pending' : '') + '" data-fid="' + f.id + '" data-key="' + key + '" style="left:' + pos.x + '%;top:' + pos.y + '%;width:' + f.size + 'px;height:' + f.size + 'px" aria-label="' + U.esc(f.name) + '"><span class="ri-ic">' + furniSvg(f.id) + '</span></button>';
     });
+    const lightColors = ['#ffe08a', '#ffb3cc', '#bdeede', '#bcdcff', '#ffe08a', '#ffb3cc'];
+    let lightsHtml = '<svg viewBox="0 0 220 34" preserveAspectRatio="none" aria-hidden="true"><path d="M4 4 Q56 26 110 6 T216 8" fill="none" stroke="#d9a3b3" stroke-width="2.2" stroke-linecap="round"/>';
+    for (let li = 0; li < 12; li++) {
+      const t = (li + 0.5) / 12, lx = 4 + t * 212;
+      const ly = 4 + Math.sin(t * Math.PI * 2) * 7 + 6;
+      lightsHtml += '<circle cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="5.5" fill="#fff2bf" opacity=".55"/><circle cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="3.2" fill="' + lightColors[li % lightColors.length] + '" stroke="#b65c79" stroke-width="1.3"/>';
+    }
+    lightsHtml += '</svg>';
 
     let bar;
     if (roomPending) {
@@ -1222,7 +1604,7 @@
       const meta = roomKeyMeta(roomSelected);
       bar = '<div class="room-bar selected" id="roomBar"><span>已选中「' + U.esc(meta.name) + '」· 拖动可换位置</span><button type="button" class="rb-act danger" id="btnRoomStore">收进收纳</button><button type="button" class="rb-act ghost" id="btnRoomCancel">取消</button></div>';
     } else {
-      bar = '<div class="room-bar" id="roomBar"><span>🖐️ 点柜子里的家具 / 诗签，再点房间放下；房间里的可拖动</span></div>';
+      bar = '<div class="room-bar" id="roomBar"><span>🖐️ 点诗签册 / 家具，再点房间放下；展示墙最多 12 枚诗签，房间里的可拖动</span></div>';
     }
 
     const furniShopHtml = FURNI.map(function (f) {
@@ -1231,13 +1613,13 @@
         const isPlaced = !!positions[key];
         const st = roomPending === key ? '待摆放' : isPlaced ? (roomSelected === key ? '已选中' : '已摆出') : '收纳中';
         return '<button type="button" class="furni-card owned' + (isPlaced ? ' placed' : '') + (roomPending === key || roomSelected === key ? ' on' : '') + '" data-fid="' + f.id + '" data-key="' + key + '">' +
-          '<span class="fc-ic">' + f.emoji + '</span>' +
+          '<span class="fc-ic">' + furniSvg(f.id) + '</span>' +
           '<span class="fc-nm">' + U.esc(f.name) + '</span>' +
           '<span class="fc-st">' + st + '</span>' +
         '</button>';
       }
       return '<div class="furni-card locked" data-fid="' + f.id + '">' +
-        '<span class="fc-ic">' + f.emoji + '</span>' +
+        '<span class="fc-ic">' + furniSvg(f.id) + '</span>' +
         '<span class="fc-nm">' + U.esc(f.name) + '</span>' +
         '<button type="button" class="fc-buy" data-buy="' + f.id + '">🖋 ' + f.price + '</button>' +
       '</div>';
@@ -1260,18 +1642,21 @@
 
     return '' +
       '<div class="brand-row">' +
-        '<div class="brand"><span class="seal">喵</span><span>诗喵的小书房</span></div>' +
+        '<div class="brand"><span class="seal">喵</span><span>诗喵的小窝</span></div>' +
         '<button class="icon-btn" id="btnSound" aria-label="音效开关">♪</button>' +
       '</div>' +
       '<div class="room-hero">' +
         '<div class="room-big' + (roomPending ? ' placing' : '') + '" id="roomBig">' +
-          '<div class="rb-window"><span class="rb-moon">🌙</span><span class="rb-star s1">⭐</span><span class="rb-star s2">✨</span></div>' +
-          '<div class="rb-shelf s0"></div><div class="rb-shelf s1"></div><div class="rb-shelf s2"></div><div class="rb-shelf s3"></div><div class="rb-ledge"></div>' +
+          '<div class="rb-window"><span class="rb-moon">🌙</span><span class="rb-star s1">✦</span><span class="rb-star s2">✦</span><span class="rb-star s3">✦</span><i class="rb-curtain cl"></i><i class="rb-curtain cr"></i><i class="rb-curtain-rod"></i></div>' +
+          '<div class="rb-lights">' + lightsHtml + '</div>' +
+          '<div class="rb-frame"><span class="rf-heart">♥</span><span class="rf-paw">🐾</span></div>' +
+          '<div class="rb-plate">诗喵的小窝</div>' +
+          '<div class="rb-wainscot"></div>' +
+          '<div class="rb-board"><span class="rb-board-tag">诗签展示墙 · 12 枚</span></div>' +
           decorRoomHtml + furniRoomHtml +
+          '<div class="rb-rug"></div>' +
           '<div class="rb-cat"><img src="' + XJ.catPicSrc(full ? 'cheer' : (got > 0 ? 'happy' : 'idle')) + '" alt="诗喵"></div>' +
           '<div class="rb-pets">' + petIds.map(function (id) { return '<span class="rb-pet" data-id="' + id + '">' + petIconHtml(PET_BY_ID[id], 'rb-pet-img') + '</span>'; }).join('') + '</div>' +
-          '<div class="rb-rug"></div>' +
-          '<div class="rb-plate">诗喵的房间</div>' +
           (roomPending ? '<div class="room-place-tip">点一下这里放下 · 自动保存</div>' : '') +
         '</div>' +
       '</div>' +
@@ -1372,8 +1757,13 @@
           roomSelected = key; roomPending = '';
           const sc = $('screen').scrollTop;
           renderTab(); $('screen').scrollTop = sc;
-          U.toast('「' + POEMS[i].decorName + '」已经摆在小屋里啦，可拖动或收进收纳 ' + POEMS[i].decor, 1300);
+          U.toast('「' + POEMS[i].decorName + '」已经摆在展示墙上啦，可拖动或收进收纳', 1300);
         } else {
+          const placedN = Object.keys(pos).filter(function (k) { return k.charAt(0) === 'd'; }).length;
+          if (placedN >= ROOM_DECOR_MAX) {
+            U.toast('诗签展示墙最多摆 12 枚，先把一枚收进收纳，再换上「' + POEMS[i].decorName + '」喵～', 1700);
+            return;
+          }
           roomPending = key; roomSelected = '';
           renderTab();
           U.toast('点房间里想放的位置，放下「' + POEMS[i].decorName + '」', 1300);
@@ -1455,7 +1845,7 @@
     });
 
     $('btnResetSave').addEventListener('click', function () {
-      if (!window.confirm('确定要清空诗签、墨点和小书房，从头再玩吗？')) return;
+      if (!window.confirm('确定要清空诗签、墨点和小窝，从头再玩吗？')) return;
       resetSave();
     });
 
@@ -1787,17 +2177,21 @@
   /* ---------- 阶段 B：接诗配对 ---------- */
   function dealB(targetIdx) {
     const p = POEMS[targetIdx];
+    const tp = targetPairs(p);
     const pairs = [];
-    for (let k = 0; k < B_TARGET_PAIRS; k++) {
+    for (let k = 0; k < tp; k++) {
       pairs.push({ pid: pairs.length, poemIdx: targetIdx, target: true, lines: [p.lines[2 * k], p.lines[2 * k + 1]] });
     }
-    const others = POEMS.map((_, i) => i).filter((i) => i !== targetIdx);
-    const picked = U.shuffle(others, Math.random).slice(0, B_DISTRACT_POEMS);
-    picked.forEach((oi) => {
-      const op = POEMS[oi];
-      for (let k = 0; k < 2; k++) {
-        pairs.push({ pid: pairs.length, poemIdx: oi, target: false, lines: [op.lines[2 * k], op.lines[2 * k + 1]] });
-      }
+    // 干扰牌：从其他诗里随机抽「上下句对」，凑满 8 对（16 张牌）；长诗目标对多，干扰对相应减少
+    const pool = [];
+    POEMS.forEach((op, oi) => {
+      if (oi === targetIdx) return;
+      for (let k = 0; k + 1 < op.lines.length; k += 2) pool.push({ oi: oi, k: k });
+    });
+    const picked = U.shuffle(pool, Math.random).slice(0, B_STACKS - tp);
+    picked.forEach((it) => {
+      const op = POEMS[it.oi];
+      pairs.push({ pid: pairs.length, poemIdx: it.oi, target: false, lines: [op.lines[it.k], op.lines[it.k + 1]] });
     });
     const cards = [];
     pairs.forEach((pr) => {
@@ -1820,6 +2214,7 @@
     const dealt = dealB(play.idx);
     play.b = {
       stacks: dealt.stacks, pairs: dealt.pairs, tray: [],
+      targetPairs: targetPairs(p),
       clearedTarget: 0, clearedOther: 0, cleared: 0,
       score: 0, combo: 0, maxCombo: 0, hintUsed: false, undoUsed: false, failed: false,
       elapsedMs: 0, lastTs: performance.now(), running: true, busy: false, maxTray: 0
@@ -1830,8 +2225,8 @@
     $('stepB').classList.add('on');
     sb.innerHTML = '' +
       '<div class="b-topline">' +
-        '<span>🎯 收齐《<b>' + U.esc(p.title) + '</b>》的 ' + B_TARGET_PAIRS + ' 联</span>' +
-        '<span>⏱ <b id="bTime">0</b> 秒 · 已收 <b id="bDone">0</b>/' + B_TARGET_PAIRS + ' 联</span>' +
+        '<span>🎯 收齐《<b>' + U.esc(p.title) + '</b>》的 ' + play.b.targetPairs + ' 联</span>' +
+        '<span>⏱ <b id="bTime">0</b> 秒 · 已收 <b id="bDone">0</b>/' + play.b.targetPairs + ' 联</span>' +
       '</div>' +
       '<div class="cat-row">' +
         '<div class="cat-box" id="catB"></div>' +
@@ -1866,7 +2261,7 @@
     $('btnBRestart').addEventListener('click', function () { U.sfx.tap(); startLevel(play.idx); });
     const sc = $('screen'); if (sc) sc.scrollTop = 0;
     renderB();
-    setCatB('idle', '把《' + U.esc(p.title) + '》的上下句接起来，收齐 ' + B_TARGET_PAIRS + ' 联就过关喵！');
+    setCatB('idle', '把《' + U.esc(p.title) + '》的上下句接起来，收齐 ' + play.b.targetPairs + ' 联就过关喵！');
   }
 
   function renderB() {
@@ -1879,7 +2274,7 @@
     $('bScore').textContent = b.score;
     $('bCombo').textContent = b.combo ? '🐾 连击 ×' + b.combo : '🐾 配对连击';
     $('bCombo').classList.toggle('hot', b.combo >= 2);
-    $('bStars').textContent = '★'.repeat(b.clearedTarget) + '☆'.repeat(Math.max(0, B_TARGET_PAIRS - b.clearedTarget));
+    $('bStars').textContent = '★'.repeat(b.clearedTarget) + '☆'.repeat(Math.max(0, play.b.targetPairs - b.clearedTarget));
     const undo = $('btnBUndo');
     if (undo && !b.undoUsed) undo.disabled = b.tray.length === 0 || !b.running;
   }
@@ -1983,12 +2378,12 @@
         b.score += points;
         U.sfx.ok(Math.min(5, b.combo)); U.sfx.meow('ok'); U.vibrate(12);
         if (pr.target) {
-          setCatB('cheer', '接上啦！《' + U.esc(play.poem.title) + '》已收 <b>' + b.clearedTarget + '/' + B_TARGET_PAIRS + '</b> 联 · +' + points + ' 墨点 · 连击 ×' + b.combo + '！');
+          setCatB('cheer', '接上啦！《' + U.esc(play.poem.title) + '》已收 <b>' + b.clearedTarget + '/' + play.b.targetPairs + '</b> 联 · +' + points + ' 墨点 · 连击 ×' + b.combo + '！');
         } else {
           setCatB('cheer', '这是《' + U.esc(POEMS[pr.poemIdx].title) + '》的句子，也接上啦！+' + points + ' 墨点 · 连击 ×' + b.combo);
         }
         renderB();
-        if (b.clearedTarget >= B_TARGET_PAIRS) {
+        if (b.clearedTarget >= play.b.targetPairs) {
           b.running = false;
           U.sfx.chime();
           setTimeout(levelClear, 700);
@@ -2039,10 +2434,10 @@
     b.score += points;
     U.sfx.ok(Math.min(5, b.combo)); U.sfx.meow('ok');
     setCatB('cheer', pr.target
-      ? '猫爪帮你接上《' + U.esc(play.poem.title) + '》的一联！已收 <b>' + b.clearedTarget + '/' + B_TARGET_PAIRS + '</b> 联 · +' + points + ' 墨点'
+      ? '猫爪帮你接上《' + U.esc(play.poem.title) + '》的一联！已收 <b>' + b.clearedTarget + '/' + play.b.targetPairs + '</b> 联 · +' + points + ' 墨点'
       : '猫爪帮你接上《' + U.esc(POEMS[pr.poemIdx].title) + '》的一联！+' + points + ' 墨点');
     renderB();
-    if (b.clearedTarget >= B_TARGET_PAIRS) {
+    if (b.clearedTarget >= play.b.targetPairs) {
       b.running = false;
       U.sfx.chime();
       setTimeout(levelClear, 650);
@@ -2079,7 +2474,7 @@
       '<h2>诗笈放满啦喵</h2>' +
       '<div class="sub">' + B_TRAY_MAX + ' 格里还没有能接上的「上句 + 下句」。<br>先看清牌上的上/下小标记，再挑能凑成一对的牌。</div>' +
       '<div class="stats">' +
-        '<div class="stat"><b>' + b.clearedTarget + ' / ' + B_TARGET_PAIRS + '</b><span>已收本诗联数</span></div>' +
+        '<div class="stat"><b>' + b.clearedTarget + ' / ' + play.b.targetPairs + '</b><span>已收本诗联数</span></div>' +
         '<div class="stat"><b>' + b.tray.length + ' / ' + B_TRAY_MAX + '</b><span>诗笈已占</span></div>' +
         '<div class="stat"><b>' + Math.floor(b.elapsedMs / 1000) + '</b><span>已用秒数</span></div>' +
       '</div>' +
@@ -2109,7 +2504,7 @@
     $('ovHomeBF').onclick = function () { U.sfx.tap(); leavePlay(); };
   }
 
-  /* ---------- 合并结算（诗签 + 墨点 + 小书房装饰） ---------- */
+  /* ---------- 合并结算（诗签 + 墨点 + 小窝装饰） ---------- */
   function poemCardHtml(p) {
     const rows = plainRows(p);
     const fixAt = {};
@@ -2163,8 +2558,8 @@
     persist();
 
     let unlockHtml = '<div class="unlock-line">' + (firstClear
-      ? '🏠 小书房解锁：<b>' + p.decor + ' ' + U.esc(p.decorName) + '</b> <span class="new-tag">NEW</span>'
-      : '🏠 小书房装饰 <b>' + p.decor + ' ' + U.esc(p.decorName) + '</b> 已收集 · 再赚墨点 +' + inkGain) + '</div>';
+      ? '🏠 小窝解锁：<b>' + p.decor + ' ' + U.esc(p.decorName) + '</b> <span class="new-tag">NEW</span>'
+      : '🏠 小窝装饰 <b>' + p.decor + ' ' + U.esc(p.decorName) + '</b> 已收集 · 再赚墨点 +' + inkGain) + '</div>';
     if (newOutfits.length) {
       unlockHtml += '<div class="unlock-line dress">🎀 山海衣橱解锁新装扮：' + newOutfits.map(function (id) {
         const o = OUTFIT_BY_ID[id];
@@ -2181,7 +2576,7 @@
     const nextIdx = play.idx + 1;
     const hasNext = nextIdx < POEMS.length;
     const starsHtml = [1, 2, 3].map(function (n) { return '<span' + (n <= stars ? '' : ' class="off"') + '>★</span>'; }).join('');
-    const share = '喵～我在《喵星人背古诗》帮诗喵《' + p.title + '》抓出 ' + p.errors.length + ' 个错字、接齐 ' + B_TARGET_PAIRS + ' 联，' + stars + ' 星通关！' +
+    const share = '喵～我在《喵星人背古诗》帮诗喵《' + p.title + '》抓出 ' + p.errors.length + ' 个错字、接齐 ' + play.b.targetPairs + ' 联，' + stars + ' 星通关！' +
       (firstClear ? '收下诗签、解锁「' + p.decorName + '」！' : '') + '你家小朋友也来试试？';
 
     U.sfx.chime();
@@ -2292,7 +2687,7 @@
         stacks: play.b.stacks.map(function (s) { return s.map(function (c) { return { pid: c.pid, role: c.role, line: c.line, target: c.target, poemIdx: c.poemIdx }; }); }),
         pairs: play.b.pairs.map(function (pr) { return { pid: pr.pid, poemIdx: pr.poemIdx, target: pr.target }; }),
         tray: play.b.tray.map(function (c) { return { pid: c.pid, role: c.role, line: c.line, target: c.target, si: c.si }; }),
-        clearedTarget: play.b.clearedTarget, clearedOther: play.b.clearedOther, cleared: play.b.cleared,
+        targetPairs: play.b.targetPairs, clearedTarget: play.b.clearedTarget, clearedOther: play.b.clearedOther, cleared: play.b.cleared,
         score: play.b.score, combo: play.b.combo, maxCombo: play.b.maxCombo, hintUsed: play.b.hintUsed,
         undoUsed: play.b.undoUsed, failed: play.b.failed, running: play.b.running, busy: play.b.busy,
         elapsedMs: play.b.elapsedMs, maxTray: play.b.maxTray
