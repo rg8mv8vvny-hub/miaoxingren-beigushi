@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#fff6f8">
+  <title>古诗贪吃蛇 · 喵星人背古诗</title>
+  <link rel="stylesheet" href="assets/fonts/zcool-local.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="snake.css">
+</head>
+<body class="sn-body">
+  <div id="stage">
+    <div id="phone" class="sn-phone">
+      <canvas id="game" aria-label="古诗贪吃蛇游戏画面"></canvas>
+
+      <!-- 游戏内 HUD -->
+      <div id="hud" class="hidden">
+        <div class="sn-top">
+          <a class="back" id="btnBack" href="index.html" aria-label="返回喵星人闯关">‹</a>
+          <div class="sn-title">🐍 古诗贪吃蛇</div>
+          <button class="icon-btn" id="btnPause" type="button" aria-label="暂停">⏸</button>
+        </div>
+        <div class="sn-stats">
+          <span class="sn-chip ink">✨ <b id="stInk">0</b></span>
+          <span class="sn-chip">🐍 <b id="stLen">10</b> 节</span>
+          <span class="sn-chip">📜 <b id="stLines">0</b> 句</span>
+          <span class="sn-chip">🏆 <b id="stRank">#1</b></span>
+          <span class="sn-chip time hidden" id="stTime">⏱ 90s</span>
+        </div>
+        <div class="poem-card" id="poemCard"></div>
+        <div class="lb" id="lb"></div>
+        <div class="sn-banner hidden" id="banner"></div>
+        <div class="sn-tip hidden" id="snTip"></div>
+        <div id="joy" class="joy hidden"><div class="joy-knob" id="joyKnob"></div></div>
+        <button id="btnBoost" class="boost" type="button" aria-label="加速">💨<span>加速</span></button>
+        <div class="sn-hint" id="hint">滑动屏幕控制方向 · 长按 💨 加速（会消耗身长）</div>
+      </div>
+
+      <!-- 开始页 -->
+      <div id="ovStart" class="overlay">
+        <div class="sheet sn-sheet">
+          <div class="sn-hero">🐍<span class="sn-hero-tag">新玩法</span></div>
+          <h2>古诗贪吃蛇</h2>
+          <div class="sub">吃光点变长 · 走位围杀对手 · 吃对诗句下一个字，把整首诗「吃」进肚子里！</div>
+          <div class="sn-rules">
+            <div><span class="r-ic">①</span><b>吃对字</b>：金色光球是这首诗的<b>下一个字</b>，吃对 +2 节、+30 墨点；吃错字会变短一点点哦～</div>
+            <div><span class="r-ic">②</span><b>围杀</b>：小蛇头撞到别人身子就晕倒——用你的蛇身拦住「小书童」们，它们撞上来就爆成一地墨点！</div>
+            <div><span class="r-ic">③</span><b>加速</b>：按住 💨 冲刺，会消耗一点身长；墨点可在「小屋」喂萌宠、换装扮。</div>
+          </div>
+          <div class="sn-best" id="bestLine"></div>
+          <div class="acts">
+            <button class="btn primary block" id="btnEndless" type="button">♾ 无尽模式 · 一直玩</button>
+            <button class="btn ghost block" id="btnTimed" type="button">⏱ 限时 90 秒 · 冲榜</button>
+          </div>
+          <a class="linkbtn" href="index.html">← 先回闯关</a>
+        </div>
+      </div>
+
+      <!-- 暂停 -->
+      <div id="ovPause" class="overlay hidden">
+        <div class="sheet sn-sheet">
+          <div class="sheet-cat sn-cat"><img src="assets/cat_idle_face.png" alt="诗喵"></div>
+          <h2>歇一会儿喵～</h2>
+          <div class="sub" id="pauseSub">现在停下，小书童们会等你回来。</div>
+          <div class="acts">
+            <button class="btn primary block" id="btnResume" type="button">▶ 继续战斗</button>
+            <button class="btn ghost block" id="btnRestart" type="button">↻ 重新开始</button>
+            <a class="btn ghost block" href="index.html">← 返回闯关</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 复活 -->
+      <div id="ovRevive" class="overlay hidden">
+        <div class="sheet sn-sheet">
+          <div class="sn-emoji-big">💫</div>
+          <h2>哎呀，撞晕啦！</h2>
+          <div class="sub" id="reviveSub">别急，诗还没背完呢～</div>
+          <div class="stats" id="reviveStats"></div>
+          <div class="acts">
+            <button class="btn primary block" id="btnRevive" type="button">📺 看视频复活（本局 1 次）</button>
+            <button class="btn ghost block" id="btnGiveUp" type="button">看结算</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 结算 -->
+      <div id="ovResult" class="overlay hidden">
+        <div class="sheet sn-sheet">
+          <div class="sn-emoji-big" id="resEmoji">🎉</div>
+          <h2 id="resTitle">背诗归来！</h2>
+          <div class="sub" id="resSub"></div>
+          <div class="stats" id="resStats"></div>
+          <div class="sn-bank" id="resBank"></div>
+          <div class="acts">
+            <button class="btn primary block" id="btnAgain" type="button">↻ 再来一局</button>
+            <a class="btn ghost block" href="index.html">🏠 回小屋看看</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="common_util.js"></script>
+  <script src="snake.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#fff7e9">
+  <title>喵星人背古诗 · 诗喵找茬 × 接诗配对</title>
+  <link rel="stylesheet" href="assets/fonts/zcool-local.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="ab.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div id="stage">
+    <div id="phone">
+      <div id="screen" class="screen"></div>
+      <nav id="tabbar" class="tabbar hidden" aria-label="底部导航">
+        <button class="tabbtn on" data-tab="home" type="button"><span class="tb-ic">🐾</span><span>闯关</span></button>
+        <button class="tabbtn" data-tab="book" type="button"><span class="tb-ic">📜</span><span>诗册</span></button>
+        <button class="tabbtn" data-tab="dress" type="button"><span class="tb-ic">🎀</span><span>装扮</span></button>
+        <button class="tabbtn" data-tab="pets" type="button"><span class="tb-ic">🐱</span><span>萌宠</span></button>
+        <button class="tabbtn" data-tab="room" type="button"><span class="tb-ic">🏠</span><span>小屋</span></button>
+      </nav>
+      <div id="overlay" class="overlay hidden"></div>
+      <div id="toast" class="toast"></div>
+    </div>
+  </div>
+
+  <script src="common_util.js"></script>
+  <script src="common_cat.js"></script>
+  <script src="ui.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="pets3d_tex.js"></script>
+  <script src="pets3d.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
