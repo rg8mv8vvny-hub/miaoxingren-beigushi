@@ -587,7 +587,7 @@
         '<div class="hub-cat" id="hubCat" title="点点诗喵" role="button"><img class="cat-pic" src="' + XJ.catPicSrc('idle') + '" alt="诗喵"></div>' +
         '<div class="hub-bubble" id="hubBubble">今天背哪首诗喵？<br>集齐 <b>' + POEMS.length + ' 张诗签</b>，换装扮、领萌宠！<br><span class="tiny">（点我，我会叫）</span></div>' +
       '</div>' +
-      '<a class="snake-entry" href="snake.html">' +
+      '<a class="snake-entry" href="https://rg8mv8vvny-hub.github.io/miaoxingren-beigushi/snake.html">' +
         '<span class="se-ic">🐍</span>' +
         '<span class="se-main"><b>古诗贪吃蛇 <em>新玩法</em></b><small>吃诗句变大蛇 · 围杀小书童 · 赚墨点</small></span>' +
         '<span class="se-go">去玩 ›</span>' +
