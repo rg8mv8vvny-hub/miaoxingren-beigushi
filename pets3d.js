@@ -415,10 +415,448 @@
     return ctrl;
   }
 
+  /* =========================================================
+     五、3D 萌宠乐园（萌宠页展示舞台 · 2026-12-20）
+        全部已解锁萌宠同台站在立体粉彩舞台上：选中的那只在正中间台上（更大、带光圈），
+        其余按前排/中排/后排/远景排成半圆；左右拖动整座乐园转一圈看景深，点任意一只就请它上台。
+      ========================================================= */
+  function anchorsOf(cfg) {
+    const P = 2.5 * (cfg.s || 1);
+    const ox = cfg.x || 0, oy = 1.30 + (cfg.y || 0);
+    const X = function (u) { return ox + (u - 0.5) * P; };
+    const Y = function (v) { return oy + (0.5 - v) * P; };
+    const a = cfg.a;
+    return {
+      X: X, Y: Y,
+      crownX: X(a.cx), crownY: Y(a.crown), eyeY: Y(a.eye),
+      headW: a.hw * P,
+      neckX: X(a.cx), neckY: Y(a.neck), neckW: a.nw * P,
+      bodyX: X(a.bcx), bodyW: a.bw * P,
+      bottomY: Y(a.bottom)
+    };
+  }
+  function makeHaloTex() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+    const x = c.getContext('2d');
+    // 椭圆柔光：暖白圆心 → 奶油金 → 粉边 → 透明
+    const g2 = x.createRadialGradient(128, 64, 6, 128, 64, 122);
+    g2.addColorStop(0, 'rgba(255,255,255,0.95)');
+    g2.addColorStop(0.45, 'rgba(255,236,160,0.62)');
+    g2.addColorStop(0.8, 'rgba(255,170,200,0.22)');
+    g2.addColorStop(1, 'rgba(255,170,200,0)');
+    x.fillStyle = g2; x.beginPath(); x.ellipse(128, 64, 122, 58, 0, 0, Math.PI * 2); x.fill();
+    return new THREE.CanvasTexture(c);
+  }
+
+  function parkSlots(m) {
+    // 三层粉彩展示台：底层两侧 2 只 + 中层软垫台 6 只 + 高层软垫台 7 只，共 15 只
+    // 后排站在抬高的软垫台阶上，不会被前排挡住，15 只全部看得见
+    const rows = [
+      { y: 0.02, z: 0.55, s: 0.80, cap: 2, span: 2.15, ground: true },
+      { y: 1.00, z: -0.95, s: 0.72, cap: 6, span: 2.65 },
+      { y: 2.15, z: -2.10, s: 0.62, cap: 7, span: 2.45 }
+    ];
+    const out = [];
+    let left = m;
+    for (let r = 0; r < rows.length && left > 0; r++) {
+      const row = rows[r];
+      const k = Math.min(left, row.cap);
+      left -= k;
+      for (let i = 0; i < k; i++) {
+        let x;
+        if (row.ground) x = k === 1 ? 2.15 : (i === 0 ? -2.15 : 2.15);
+        else if (k === 1) x = 0;
+        else x = -row.span + (2 * row.span) * i / (k - 1);
+        out.push({ x: x, y: row.y, z: row.z, s: row.s });
+      }
+    }
+    return out;
+  }
+
+  function mountPark(container, opts) {
+    opts = opts || {};
+    if (!container) return null;
+    if (!OK) {
+      container.innerHTML = '<div class="p3d-fallback"><span class="p3d-fb-ic">🧸</span><span>这台设备的浏览器暂时开不了 3D，先用平面萌宠陪你喵～</span></div>';
+      return null;
+    }
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    } catch (e) {
+      container.innerHTML = '<div class="p3d-fallback"><span class="p3d-fb-ic">🧸</span><span>3D 渲染没开起来，先用平面萌宠陪你喵～</span></div>';
+      return null;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x000000, 0);
+    const canvas = renderer.domElement;
+    canvas.className = 'p3d-canvas';
+    container.appendChild(canvas);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 80);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xffd6e4, 0.42));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.16));
+    const key = new THREE.DirectionalLight(0xfff8f0, 0.58); key.position.set(2.6, 6.2, 6.4); scene.add(key);
+    const fill = new THREE.DirectionalLight(0xffe2f0, 0.18); fill.position.set(-4.5, 2.8, 3.4); scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xd6ecff, 0.20); rim.position.set(-1.2, 3.8, -5.2); scene.add(rim);
+
+    const rig = new THREE.Group();
+    scene.add(rig);
+
+    // 粉彩乐园舞台：白色底座 + 奶油粉草地 + 白边圆环
+    const baseGeo = new THREE.CylinderGeometry(4.62, 4.82, 0.24, 64);
+    const lawnGeo = new THREE.CylinderGeometry(4.38, 4.46, 0.18, 64);
+    const ringGeo = new THREE.TorusGeometry(4.40, 0.055, 8, 64);
+    const matBase = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, metalness: 0 });
+    const matLawn = new THREE.MeshStandardMaterial({ color: 0xffd9e8, roughness: 0.88, metalness: 0 });
+    const matRing = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0 });
+    const baseMesh = new THREE.Mesh(baseGeo, matBase); baseMesh.position.y = -0.15; rig.add(baseMesh);
+    const lawnMesh = new THREE.Mesh(lawnGeo, matLawn); lawnMesh.position.y = -0.06; rig.add(lawnMesh);
+    const ringMesh = new THREE.Mesh(ringGeo, matRing); ringMesh.rotation.x = Math.PI / 2; ringMesh.position.y = 0.028; rig.add(ringMesh);
+    // 两座粉彩软垫台阶（让后排萌宠站高一层，全部露脸）
+    const shelfGeo = new THREE.CylinderGeometry(1, 1, 0.80, 48);
+    const shelfMat1 = new THREE.MeshStandardMaterial({ color: 0xffe3ef, roughness: 0.86, metalness: 0 });
+    const shelfMat2 = new THREE.MeshStandardMaterial({ color: 0xfff0d8, roughness: 0.86, metalness: 0 });
+    const shelf1 = new THREE.Mesh(shelfGeo, shelfMat1);
+    shelf1.scale.set(3.55, 1, 0.72); shelf1.position.set(0, 0.60, -0.95); rig.add(shelf1); // top y = 1.00
+    const shelf2 = new THREE.Mesh(shelfGeo, shelfMat2);
+    shelf2.scale.set(3.10, 1, 0.66); shelf2.position.set(0, 1.75, -2.10); rig.add(shelf2); // top y = 2.15
+    const rimGeo = new THREE.TorusGeometry(1, 0.035, 8, 48);
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0 });
+    const rim1 = new THREE.Mesh(rimGeo, rimMat); rim1.rotation.x = Math.PI / 2; rim1.scale.set(3.55, 0.72, 1); rim1.position.set(0, 1.005, -0.95); rig.add(rim1);
+    const rim2 = new THREE.Mesh(rimGeo, rimMat); rim2.rotation.x = Math.PI / 2; rim2.scale.set(3.10, 0.66, 1); rim2.position.set(0, 2.155, -2.10); rig.add(rim2);
+    // 草地上的小圆点（像乐园地垫）
+    const dotGeo = new THREE.CircleGeometry(0.11, 16);
+    const dotMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false });
+    const dots = [];
+    for (let di = 0; di < 8; di++) {
+      const ang = di * 0.785 + 0.3, rr = 0.74 + (di % 2) * 0.14;
+      const dot = new THREE.Mesh(dotGeo, dotMat);
+      dot.rotation.x = -Math.PI / 2;
+      dot.position.set(Math.cos(ang) * 4.0 * rr, 0.024, Math.sin(ang) * 3.0 * rr + 0.4);
+      dot.renderOrder = -2;
+      rig.add(dot); dots.push(dot);
+    }
+
+    // 主位光圈
+    const HALO = makeHaloTex();
+    const glowGeo = new THREE.PlaneGeometry(2.3, 1.25);
+    const glowMat = new THREE.MeshBasicMaterial({ map: HALO, transparent: true, depthWrite: false, opacity: 0.95 });
+    const glow = new THREE.Mesh(glowGeo, glowMat);
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.set(0, 0.042, 1.05);
+    glow.renderOrder = -1;
+    rig.add(glow);
+
+    if (!SHADOW_TEX) SHADOW_TEX = blobShadowTex();
+
+    // 建立全部萌宠（保持传入顺序；active 默认取 opts.pet）
+    let items = [];
+    let activeId = PET3D[opts.pet] ? opts.pet : 'cat';
+    const list = (opts.pets && opts.pets.length) ? opts.pets : [{ id: opts.pet || 'cat', outfit: opts.outfit || '' }];
+
+    function disposeItemMeshes(item) {
+      if (item.petMesh) {
+        if (item.petMesh.parent) item.petMesh.parent.remove(item.petMesh);
+        if (item.petMesh.material) item.petMesh.material.dispose();
+        item.petMesh = null;
+      }
+      for (let i = 0; i < item.parts.length; i++) {
+        const pm = item.parts[i];
+        if (pm.parent) pm.parent.remove(pm);
+        if (pm.material) pm.material.dispose();
+      }
+      item.parts = [];
+    }
+    function applyOutfit(item, outfitId) {
+      disposeItemMeshes(item);
+      item.outfit = OUTFIT_NAME[outfitId] ? outfitId : '';
+      const cfg = item.cfg;
+      const wk = (item.outfit && OUTFIT_OWNER[item.outfit] === item.id && WORN3D[item.outfit]) ? item.outfit : '';
+      item.wk = wk;
+      const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, alphaTest: 0.04, roughness: 0.88, metalness: 0, depthWrite: false });
+      const mesh = new THREE.Mesh(GEO_PET, mat);
+      const P = 2.5 * (cfg.s || 1);
+      mesh.scale.set(P, P, 1);
+      mesh.position.set(cfg.x || 0, 1.30 + (cfg.y || 0), 0);
+      item.grp.add(mesh);
+      item.petMesh = mesh;
+      const tex = wk ? ('pets3d_worn/' + wk + '.png') : cfg.tex;
+      loadTex(tex, function (t) { if (t) { mat.map = t; mat.needsUpdate = true; } });
+      if (item.outfit && OUTFIT_OWNER[item.outfit] === item.id && !wk) {
+        const parts = layoutOutfit(item.outfit, anchorsOf(cfg));
+        for (let i = 0; i < parts.length; i++) {
+          const p = parts[i];
+          const pm = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, alphaTest: 0.04, roughness: 0.88, metalness: 0, depthWrite: false });
+          const pmesh = new THREE.Mesh(GEO_OUT, pm);
+          pmesh.scale.set(p.S, p.S, 1);
+          pmesh.position.set(p.x, p.y, p.z);
+          if (p.rz) pmesh.rotation.z = p.rz;
+          item.grp.add(pmesh);
+          item.parts.push(pmesh);
+          (function (m, trel) {
+            loadTex(trel, function (t) { if (t) { m.material.map = t; m.material.needsUpdate = true; } });
+          })(pmesh, p.tex);
+        }
+      }
+    }
+    function addItem(entry) {
+      const id = entry && entry.id && PET3D[entry.id] ? entry.id : 'cat';
+      if (items.some(function (it) { return it.id === id; })) return;
+      const cfg = PET3D[id];
+      const grp = new THREE.Group();
+      rig.add(grp);
+      const blob = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.62 * (cfg.s || 1), 0.56 * (cfg.s || 1)),
+        new THREE.MeshBasicMaterial({ map: SHADOW_TEX, transparent: true, depthWrite: false, opacity: 0.34 })
+      );
+      blob.rotation.x = -Math.PI / 2;
+      blob.position.set(cfg.x || 0, 0.032, 0.06);
+      grp.add(blob);
+      const item = {
+        id: id, cfg: cfg, grp: grp, blob: blob,
+        petMesh: null, parts: [], wk: '', outfit: '',
+        cur: { x: 0, y: 2.15, z: -2.1, s: 0.62 }, tgt: { x: 0, y: 2.15, z: -2.1, s: 0.62 },
+        phase: items.length * 1.37, hopStart: 0
+      };
+      items.push(item);
+      applyOutfit(item, (entry && entry.outfit) || '');
+    }
+    for (let li = 0; li < list.length; li++) addItem(list[li]);
+    if (!items.length) addItem({ id: 'cat', outfit: '' });
+    if (!items.some(function (it) { return it.id === activeId; })) activeId = items[0].id;
+
+    function activeItem() {
+      for (let i = 0; i < items.length; i++) if (items[i].id === activeId) return items[i];
+      return items[0];
+    }
+    function relayout(immediate) {
+      const act = activeItem();
+      activeId = act.id;
+      const others = items.filter(function (it) { return it !== act; });
+      const slots = parkSlots(others.length);
+      act.tgt = { x: 0, y: 0.02, z: 1.05, s: 1.05 };
+      for (let i = 0; i < others.length; i++) {
+        const sl = slots[i] || { x: 0, y: 2.15, z: -2.1, s: 0.62 };
+        others[i].tgt = { x: sl.x, y: sl.y, z: sl.z, s: sl.s };
+      }
+      if (immediate) {
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          it.cur.x = it.tgt.x; it.cur.y = it.tgt.y; it.cur.z = it.tgt.z; it.cur.s = it.tgt.s;
+          it.grp.position.set(it.cur.x, it.cur.y, it.cur.z);
+          it.grp.scale.setScalar(it.cur.s);
+        }
+        glow.position.set(0, 0.042, 1.05);
+      }
+    }
+    relayout(true);
+
+    function setPet(id) {
+      if (!PET3D[id] || !items.some(function (it) { return it.id === id; })) return;
+      if (id === activeId) return;
+      activeId = id;
+      relayout(false);
+      const act = activeItem();
+      if (act) act.hopStart = performance.now();
+    }
+    function setOutfit(id) {
+      const act = activeItem();
+      if (act) applyOutfit(act, OUTFIT_NAME[id] ? id : '');
+    }
+
+    function resize() {
+      const w = Math.max(120, container.clientWidth || 320);
+      const h = Math.max(120, container.clientHeight || 260);
+      renderer.setSize(w, h, false);
+      canvas.style.width = '100%'; canvas.style.height = '100%';
+      const aspect = w / h;
+      camera.aspect = aspect;
+      const d = 11.9 * Math.max(1, 1.04 / Math.max(0.55, aspect));
+      camera.position.set(0, 3.25 * (d / 11.9), d);
+      camera.lookAt(0, 1.78, -0.65);
+      camera.updateProjectionMatrix();
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    let ro = null;
+    if (window.ResizeObserver) { ro = new ResizeObserver(resize); ro.observe(container); }
+
+    let yaw = 0, pitch = 0, vel = 0, dragging = false, px = 0, py = 0, downX = 0, downY = 0, downT = 0, moved = false;
+    let raf = 0, disposed = false, frames = 0, t0 = performance.now(), lastT = t0, curT = 0;
+    const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3();
+    function nowMs() { return performance.now(); }
+    function pickAt(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = -((clientY - rect.top) / rect.height) * 2 + 1;
+      camera.updateMatrixWorld();
+      rig.updateMatrixWorld(true);
+      let best = null, bestD = 1e9;
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        _v1.set(0, 1.25, 0.25).applyMatrix4(it.grp.matrixWorld).project(camera);
+        _v2.set(0.78, 1.25, 0.25).applyMatrix4(it.grp.matrixWorld).project(camera);
+        const rpx = Math.max(14, Math.abs(_v2.x - _v1.x) * 0.5 * rect.width * 1.15);
+        const dx = (nx - _v1.x) * rect.width * 0.5;
+        const dy = (ny - _v1.y) * rect.height * 0.5;
+        const dd = Math.sqrt(dx * dx + dy * dy) / rpx;
+        if (dd <= 1.0 && dd < bestD) { bestD = dd; best = it; }
+      }
+      return best;
+    }
+    function onDown(e) {
+      dragging = true; moved = false; px = e.clientX; py = e.clientY; downX = px; downY = py; downT = nowMs(); vel = 0;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      canvas.classList.add('grabbing');
+    }
+    function onMove(e) {
+      if (!dragging) return;
+      const dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY;
+      if (Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > 6) moved = true;
+      const ny2 = yaw + dx * 0.008;
+      const clamped = Math.max(-0.55, Math.min(0.55, ny2));
+      vel = clamped - yaw;
+      yaw = clamped;
+      pitch = Math.max(-0.10, Math.min(0.14, pitch + dy * 0.0025));
+    }
+    function onUp(e) {
+      if (!dragging) return;
+      dragging = false; canvas.classList.remove('grabbing');
+      if (!moved && nowMs() - downT < 520) {
+        const hit = pickAt(e.clientX, e.clientY);
+        if (hit) {
+          hit.hopStart = nowMs();
+          if (opts.onPick) opts.onPick(hit.id);
+        }
+      }
+    }
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onUp);
+    canvas.addEventListener('pointerleave', function (e) { if (dragging && e.buttons === 0) onUp(e); });
+
+    function frame() {
+      if (disposed) return;
+      raf = requestAnimationFrame(frame);
+      const now = nowMs();
+      curT = (now - t0) / 1000;
+      const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+      frames++;
+      if (!dragging) {
+        const nyaw = Math.max(-0.55, Math.min(0.55, yaw + vel));
+        vel = (nyaw - yaw) * 0.86;
+        yaw = nyaw;
+        if (Math.abs(vel) < 0.0005) vel = 0;
+        pitch *= 0.94;
+      }
+      const sway = Math.sin(curT * 0.55) * 0.045;
+      rig.rotation.y = yaw + (dragging ? 0 : sway);
+      rig.rotation.x = pitch;
+      const act = activeItem();
+      const k = 1 - Math.exp(-dt * 9);
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        it.cur.x += (it.tgt.x - it.cur.x) * k;
+        it.cur.y += (it.tgt.y - it.cur.y) * k;
+        it.cur.z += (it.tgt.z - it.cur.z) * k;
+        it.cur.s += (it.tgt.s - it.cur.s) * k;
+        let hopY = 0, squash = 1;
+        if (it.hopStart) {
+          const hp = (now - it.hopStart) / 600;
+          if (hp >= 1) it.hopStart = 0;
+          else { hopY = Math.sin(hp * Math.PI) * 0.30; squash = 1 + Math.sin(hp * Math.PI) * 0.055; }
+        }
+        const bob = Math.sin(curT * 1.9 + it.phase) * 0.026;
+        const s = it.cur.s;
+        it.grp.position.set(it.cur.x, it.cur.y + bob + hopY, it.cur.z);
+        it.grp.scale.set(s * (1 - (squash - 1) * 0.35), s * (squash + Math.sin(curT * 1.9 + it.phase) * 0.012), s);
+        it.grp.rotation.z = Math.sin(curT * 1.05 + it.phase) * 0.02;
+        it.blob.material.opacity = Math.max(0.06, 0.34 - hopY * 0.55);
+        const bs = 1 - hopY * 0.45;
+        it.blob.scale.set(bs, bs, 1);
+        if (it === act) {
+          glow.position.x += (it.cur.x - glow.position.x) * 0.16;
+          glow.position.y += (0.042 + it.cur.y - glow.position.y) * 0.16;
+          glow.position.z += (it.cur.z - glow.position.z) * 0.16;
+        }
+      }
+      const gp = 1 + Math.sin(curT * 2.2) * 0.035;
+      glow.scale.set(gp, gp, 1);
+      glowMat.opacity = 0.82 + Math.sin(curT * 2.2) * 0.12;
+      renderer.render(scene, camera);
+    }
+    raf = requestAnimationFrame(frame);
+
+    const ctrl = {
+      setPet: setPet,
+      setOutfit: setOutfit,
+      tap: function () { const act = activeItem(); if (act) act.hopStart = nowMs(); },
+      resize: resize,
+      dispose: function () {
+        if (disposed) return;
+        disposed = true; cancelAnimationFrame(raf);
+        window.removeEventListener('resize', resize);
+        if (ro) { try { ro.disconnect(); } catch (e) {} }
+        canvas.removeEventListener('pointerdown', onDown);
+        canvas.removeEventListener('pointermove', onMove);
+        canvas.removeEventListener('pointerup', onUp);
+        canvas.removeEventListener('pointercancel', onUp);
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          disposeItemMeshes(it);
+          if (it.blob) {
+            if (it.blob.parent) it.blob.parent.remove(it.blob);
+            if (it.blob.geometry) it.blob.geometry.dispose();
+            if (it.blob.material) it.blob.material.dispose();
+          }
+          if (it.grp && it.grp.parent) it.grp.parent.remove(it.grp);
+        }
+        baseGeo.dispose(); lawnGeo.dispose(); ringGeo.dispose(); dotGeo.dispose();
+        shelfGeo.dispose(); rimGeo.dispose();
+        glowGeo.dispose(); glowMat.dispose(); HALO.dispose();
+        matBase.dispose(); matLawn.dispose(); matRing.dispose(); dotMat.dispose();
+        shelfMat1.dispose(); shelfMat2.dispose(); rimMat.dispose();
+        renderer.dispose();
+        if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+      },
+      debug: function () {
+        const act = activeItem();
+        const partOk = act && act.parts.length > 0 && act.parts.every(function (m) { return !!(m.material && m.material.map); });
+        camera.updateMatrixWorld();
+        rig.updateMatrixWorld(true);
+        const spots = {};
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          _v1.set(0, 1.25, 0.25).applyMatrix4(it.grp.matrixWorld).project(camera);
+          spots[it.id] = { x: Math.round((_v1.x + 1) * 500) / 1000, y: Math.round((1 - _v1.y) * 500) / 1000 };
+        }
+        return {
+          ok: true, mode: 'park', pet: act ? act.id : activeId, outfit: act ? act.outfit : '',
+          yaw: Math.round(yaw * 100) / 100, pitch: Math.round(pitch * 100) / 100,
+          frames: frames, t: Math.round(curT * 100) / 100, w: canvas.width, h: canvas.height,
+          petLoaded: !!(act && act.petMesh && act.petMesh.material && act.petMesh.material.map),
+          dressed: !!(act && act.wk),
+          parts: act ? act.parts.length : 0,
+          outfitLoaded: act ? (act.wk ? !!(act.petMesh && act.petMesh.material && act.petMesh.material.map) : partOk) : false,
+          count: items.length,
+          pets: items.map(function (it) { return it.id; }),
+          active: act ? act.id : '',
+          spots: spots
+        };
+      }
+    };
+    return ctrl;
+  }
+
   window.XJ.pet3d = {
     ok: OK,
     owner: OUTFIT_OWNER,
     mount: mount,
+    mountPark: mountPark,
     list: function () { return Object.keys(PET3D).map(function (k) { return { id: k, name: PET3D[k].name, kind: PET3D[k].kind }; }); },
     has: function (id) { return !!PET3D[id]; }
   };
