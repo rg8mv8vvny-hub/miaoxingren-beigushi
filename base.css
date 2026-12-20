@@ -61,7 +61,7 @@ a { color: inherit; }
 .btn.block { width: 100%; }
 .btn[disabled], .btn.disabled { opacity: .5; pointer-events: none; }
 .linkbtn { font-family: var(--ui); font-weight: 700; font-size: 12.5px; color: var(--ink-2); text-align: center; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(226, 120, 150, .38); padding: 6px 2px; line-height: 1.5; }
-.demo-tag { display: inline-block; font-family: var(--ui); font-weight: 700; font-size: 10px; color: #c13a6b; background: #ffe0ec; border-radius: 10px; padding: 1px 7px; letter-spacing: 0; margin-left: 3px; white-space: nowrap; vertical-align: 1px; }
+.tip-tag { display: inline-block; font-family: var(--ui); font-weight: 700; font-size: 10px; color: #c13a6b; background: #ffe0ec; border-radius: 10px; padding: 1px 7px; letter-spacing: 0; margin-left: 3px; white-space: nowrap; vertical-align: 1px; }
 
 /* 弹层 */
 .overlay { position: absolute; inset: 0; z-index: 80; padding: 16px; background: rgba(90, 50, 66, .55); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; animation: fadeIn .2s; }

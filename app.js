@@ -6,9 +6,17 @@
   const $ = (id) => document.getElementById(id);
 
   const SAVE_KEY = 'miaoxingren_save_v1';
-  const A_TIME = 40, A_HEARTS = 3;
+  const A_TIME = 40, A_TIME_FIRST = 60, A_HEARTS = 3;
   const B_TRAY_MAX = 7, B_STACKS = 8;
   function targetPairs(p) { return Math.max(1, Math.floor(p.lines.length / 2)); }
+  function aTimeFor(idx) { return idx === 0 ? A_TIME_FIRST : A_TIME; } // 首首《静夜思》放宽到 60 秒
+  // P0-5 提案 B：主玩法单局墨点产出整体 ×0.25，按 5 取整（与 _tools/balance_sim.mjs 的 round5(rawInk * 0.25) 一致）
+  const INK_SCALE = 0.25;
+  function round5(n) { return Math.round(n / 5) * 5; }
+  function inkForRaw(raw) { return round5((Number(raw) || 0) * INK_SCALE); }
+  function svgUse(name, cls) {
+    return '<span class="' + (cls || 'ui-ic') + '" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#ic-' + name + '"></use></svg></span>';
+  }
 
   /* ---------- 诗库（课内必背 · 每首 2 个易错字） ---------- */
   const POEMS = [
@@ -649,13 +657,13 @@
       cond: '通关 6 首', need: function () { return doneCount() >= 6; } },
     { id: 'of_lushu', name: '鹿蜀鹿角', kind: 'shj', source: '《山海经·南山经》· 鹿蜀', img: 'assets/outfits/of_lushu.png',
       desc: '鹿蜀「其状如马而白首，其文如虎而赤尾」——金色小鹿角配小花和红流苏。',
-      cond: '累计 18 颗星', need: function () { return totalStars() >= 18; } },
+      cond: '累计 24 颗星', need: function () { return totalStars() >= 24; } },
     { id: 'of_feng', name: '凤凰披风', kind: 'shj', source: '《山海经·南山经》· 凤皇', img: 'assets/outfits/of_feng.png',
       desc: '凤皇「五采而文」——火红、橙金、青蓝的五彩羽翎披风，展开像一双小翅膀。',
-      cond: '集齐 12 张诗签', need: function () { return doneCount() >= 12; } },
+      cond: '通关 12 首', need: function () { return doneCount() >= 12; } },
     { id: 'of_long', name: '应龙翅膀', kind: 'shj', source: '《山海经·大荒东经》· 应龙', img: 'assets/outfits/of_long.png',
       desc: '青金渐变的应龙小翅膀，翼边飘着一朵小祥云，背上去巡游四海吧！',
-      cond: '累计 50 颗星', need: function () { return totalStars() >= 50; } },
+      cond: '累计 75 颗星', need: function () { return totalStars() >= 75; } },
     { id: 'of_wenyao', name: '文鳐挂件', kind: 'shj', source: '《山海经·西山经》· 文鳐鱼', img: 'assets/outfits/of_wenyao.png',
       desc: '文鳐鱼「状如鲤鱼，鱼身而鸟翼」——迷你小飞鱼挂件，见则大穰，带来好运哦！',
       cond: '集齐全部 ' + POEMS.length + ' 张诗签', need: function () { return doneCount() >= POEMS.length; } },
@@ -667,7 +675,7 @@
   OUTFITS.forEach(function (o) { OUTFIT_BY_ID[o.id] = o; });
 
   /* ---------- 奖励：萌宠伙伴（普通动物 6 只靠收诗签；山海经 & 新动物 9 只靠累计星数） ---------- */
-  const PET_FEED_COST = 10, PET_HEARTS_MAX = 5, PET_FULL_REWARD = 88, PET_MEET_GIFT = 30;
+  const PET_FEED_COST = 20, PET_HEARTS_MAX = 5, PET_FEED_REWARD = 60, PET_MEET_GIFT = 30;
   const PETS = [
     { id: 'hamster', emoji: '🐹', img: 'assets/pets/hamster.png', name: '仓鼠团子', kind: 'animal', unlockBy: 'done', need: 1, line: '吱吱！团子来陪你背诗啦～', feed: '啊呜啊呜，瓜子真香！' },
     { id: 'rabbit', emoji: '🐰', img: 'assets/pets/rabbit.png', name: '雪球兔兔', kind: 'animal', unlockBy: 'done', need: 2, line: '蹦蹦！兔兔来报到！', feed: '胡萝卜，咔嚓咔嚓！' },
@@ -676,14 +684,14 @@
     { id: 'fox', emoji: '🦊', img: 'assets/pets/fox.png', name: '橘子狐狸', kind: 'animal', unlockBy: 'done', need: 10, line: '狐狸眼一弯，笑啦！', feed: '一颗甜橘子，谢谢！' },
     { id: 'panda', emoji: '🐼', img: 'assets/pets/panda.png', name: '糯米熊猫', kind: 'animal', unlockBy: 'done', need: 14, line: '咚咚！熊猫来凑热闹！', feed: '嫩竹子，好脆好甜！' },
     { id: 'ciwei', img: 'assets/pets/ciwei.png', name: '刺猬果果', kind: 'animal', unlockBy: 'stars', need: 3, line: '背着小红苹果滚过来啦！', feed: '咔嚓咔嚓，苹果真甜！' },
-    { id: 'feifei', img: 'assets/pets/feifei.png', name: '朏朏', kind: 'shj', from: '《山海经·中山经》', unlockBy: 'stars', need: 6, line: '养之可以已忧——烦恼都跑光啦！', feed: '吃一口小果子，忧愁不见啦！' },
-    { id: 'jiuwei', img: 'assets/pets/jiuwei.png', name: '九尾小狐', kind: 'shj', from: '《山海经·南山经》', unlockBy: 'stars', need: 9, line: '青丘九尾狐，九条尾巴摇呀摇～', feed: '香香的烤鱼干，最爱啦！' },
-    { id: 'qie', img: 'assets/pets/qie.png', name: '企鹅团团', kind: 'animal', unlockBy: 'stars', need: 14, line: '摇摇摆摆走过来啦！', feed: '小鱼干一口吞！' },
-    { id: 'lushu', img: 'assets/pets/lushu.png', name: '鹿蜀', kind: 'shj', from: '《山海经·南山经》', unlockBy: 'stars', need: 21, line: '叫声像唱歌的鹿蜀来啦！', feed: '嫩青草，咿呀唱起来！' },
-    { id: 'chenghuang', img: 'assets/pets/chenghuang.png', name: '乘黄', kind: 'shj', from: '《山海经·西山经》', unlockBy: 'stars', need: 28, line: '背上有小角，乘之寿二千岁～', feed: '金灿灿的果子，真好吃！' },
-    { id: 'wenyao', img: 'assets/pets/wenyao.png', name: '文鳐鱼', kind: 'shj', from: '《山海经·西山经》', unlockBy: 'stars', need: 35, line: '长着翅膀的小飞鱼来啦！', feed: '亮晶晶的小水珠！' },
-    { id: 'jingwei', img: 'assets/pets/jingwei.png', name: '精卫', kind: 'shj', from: '《山海经·北山经》', unlockBy: 'stars', need: 42, line: '衔着小石子的精卫来啦！', feed: '一颗小谷粒，谢谢！' },
-    { id: 'xiaolu', img: 'assets/pets/xiaolu.png', name: '小鹿斑斑', kind: 'animal', unlockBy: 'stars', need: 55, line: '集齐 55 颗星的终极大奖！', feed: '嫩树叶，好香呀！' }
+    { id: 'feifei', img: 'assets/pets/feifei.png', name: '朏朏', kind: 'shj', from: '《山海经·中山经》', unlockBy: 'stars', need: 12, line: '养之可以已忧——烦恼都跑光啦！', feed: '吃一口小果子，忧愁不见啦！' },
+    { id: 'jiuwei', img: 'assets/pets/jiuwei.png', name: '九尾小狐', kind: 'shj', from: '《山海经·南山经》', unlockBy: 'stars', need: 24, line: '青丘九尾狐，九条尾巴摇呀摇～', feed: '香香的烤鱼干，最爱啦！' },
+    { id: 'qie', img: 'assets/pets/qie.png', name: '企鹅团团', kind: 'animal', unlockBy: 'stars', need: 40, line: '摇摇摆摆走过来啦！', feed: '小鱼干一口吞！' },
+    { id: 'lushu', img: 'assets/pets/lushu.png', name: '鹿蜀', kind: 'shj', from: '《山海经·南山经》', unlockBy: 'stars', need: 60, line: '叫声像唱歌的鹿蜀来啦！', feed: '嫩青草，咿呀唱起来！' },
+    { id: 'chenghuang', img: 'assets/pets/chenghuang.png', name: '乘黄', kind: 'shj', from: '《山海经·西山经》', unlockBy: 'stars', need: 85, line: '背上有小角，乘之寿二千岁～', feed: '金灿灿的果子，真好吃！' },
+    { id: 'wenyao', img: 'assets/pets/wenyao.png', name: '文鳐鱼', kind: 'shj', from: '《山海经·西山经》', unlockBy: 'stars', need: 110, line: '长着翅膀的小飞鱼来啦！', feed: '亮晶晶的小水珠！' },
+    { id: 'jingwei', img: 'assets/pets/jingwei.png', name: '精卫', kind: 'shj', from: '《山海经·北山经》', unlockBy: 'stars', need: 140, line: '衔着小石子的精卫来啦！', feed: '一颗小谷粒，谢谢！' },
+    { id: 'xiaolu', img: 'assets/pets/xiaolu.png', name: '小鹿斑斑', kind: 'animal', unlockBy: 'stars', need: 154, line: '集齐 154 颗星的终极大奖！', feed: '嫩树叶，好香呀！' }
   ];
   const PET_BY_ID = {};
   PETS.forEach(function (pt) { PET_BY_ID[pt.id] = pt; });
@@ -742,8 +750,129 @@
     { x: 26, y: 89.5 }, { x: 74, y: 89.5 }, { x: 90, y: 89.5 }
   ];
 
+  /* ---------- 小窝皮肤（P0-5 提案 B：10 件墨点消耗口；墙纸/地板/窗帘/墙饰，可购买、可切换，默认原样式） ---------- */
+  const SKIN_CATS = [
+    { id: 'wall', label: '墙纸', icon: '🧱' },
+    { id: 'floor', label: '地板', icon: '🪵' },
+    { id: 'curtain', label: '窗帘', icon: '🪟' },
+    { id: 'decor', label: '墙饰', icon: '🖼️' }
+  ];
+  const SKINS = [
+    { id: 'wp_cream', cat: 'wall', kind: '墙纸', name: '奶油格纹墙纸', price: 300 },
+    { id: 'wp_star', cat: 'wall', kind: '墙纸', name: '夜空星点墙纸', price: 450 },
+    { id: 'wp_flower', cat: 'wall', kind: '墙纸', name: '樱粉花墙墙纸', price: 600 },
+    { id: 'fl_wood', cat: 'floor', kind: '地板', name: '浅木纹地板', price: 300 },
+    { id: 'fl_tile', cat: 'floor', kind: '地板', name: '奶油砖地板', price: 450 },
+    { id: 'fl_sakura', cat: 'floor', kind: '地板', name: '樱花木地板', price: 600 },
+    { id: 'ct_pink', cat: 'curtain', kind: '窗帘', name: '粉纱窗帘', price: 300 },
+    { id: 'ct_star', cat: 'curtain', kind: '窗帘', name: '星星窗帘', price: 450 },
+    { id: 'wd_moon', cat: 'decor', kind: '墙饰', name: '月亮挂灯', price: 600 },
+    { id: 'wd_frame', cat: 'decor', kind: '墙饰', name: '诗签大画框', price: 800 }
+  ];
+  const SKIN_BY_ID = {};
+  SKINS.forEach(function (sk) { SKIN_BY_ID[sk.id] = sk; });
+  function defaultSkins() { return { owned: [], wall: '', floor: '', curtain: '', decor: '' }; }
+  function activeSkinId(cat) {
+    const id = save.skins && save.skins[cat];
+    const sk = SKIN_BY_ID[id];
+    return (sk && sk.cat === cat && save.skins.owned.indexOf(id) !== -1) ? id : '';
+  }
+  function roomSkinClasses() {
+    return SKIN_CATS.map(function (c) { const id = activeSkinId(c.id); return id ? 'skin-' + c.id + '-' + id : ''; }).filter(Boolean).join(' ');
+  }
+
+  /* ---------- 里程碑（P0-5 提案 B：每 7 首相框贴纸 ×11、每 21 首/终章小屋大摆件 ×4） ---------- */
+  const MILESTONE_SMALL = [7, 14, 21, 28, 35, 42, 49, 56, 63, 70, 77];
+  const MILESTONE_BIG = [
+    { at: 21, id: 'mg_shrine', name: '小诗龛', desc: '收齐 21 首诗的小屋大摆件' },
+    { at: 42, id: 'mg_lamp', name: '月光落地灯', desc: '收齐 42 首诗的小屋大摆件' },
+    { at: 63, id: 'mg_scroll', name: '诗卷大挂轴', desc: '收齐 63 首诗的小屋大摆件' },
+    { at: 77, id: 'mg_plaque', name: '终章诗匾', desc: '集齐 77 首诗的终章大摆件' }
+  ];
+  const MILESTONE_BIG_BY_AT = {};
+  MILESTONE_BIG.forEach(function (m) { MILESTONE_BIG_BY_AT[m.at] = m; });
+  function defaultMilestones() { return { small: [], big: [] }; }
+  function milestoneStateFor(done) {
+    return {
+      small: MILESTONE_SMALL.filter(function (n) { return done >= n; }),
+      big: MILESTONE_BIG.filter(function (m) { return done >= m.at; }).map(function (m) { return m.at; })
+    };
+  }
+  function stickerColors(idx) {
+    return ['#ffe3ee', '#fff3c4', '#dcf7ef', '#e3ebff', '#ffe8d6', '#f3e4ff'][idx % 6];
+  }
+  function msStickerSvg(at, idx) {
+    return '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">' +
+      '<rect x="8" y="8" width="48" height="48" rx="12" fill="' + stickerColors(idx) + '"/>' +
+      '<rect x="14" y="14" width="36" height="36" rx="7" fill="#fffdf8"/>' +
+      '<path d="M19 19h6M39 19h6M19 45h6M39 45h6" stroke="#ffb3cc" stroke-width="2.4"/>' +
+      '<text x="32" y="34" text-anchor="middle" font-size="17" font-family="Kaiti SC, STKaiti, KaiTi, serif" font-weight="700" fill="#c13a6b" stroke="none">' + at + '</text>' +
+      '<text x="32" y="44" text-anchor="middle" font-size="7" font-family="-apple-system, PingFang SC, sans-serif" font-weight="800" fill="#b65c79" stroke="none">首纪念</text>' +
+      '<path d="M32 4l2.3 4.7 5 .7-3.6 3.5.8 5-4.5-2.4-4.5 2.4.8-5-3.6-3.5 5-.7z" fill="#ffe08a" stroke-width="1.6"/>' +
+      '</g></svg>';
+  }
+  const MILESTONE_BIG_ART = {
+    mg_shrine: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 22L32 8l20 14" fill="#ffb3cc"/><rect x="15" y="22" width="34" height="33" rx="8" fill="#fff4e2"/><path d="M32 13l8 6H24z" fill="#ffe08a"/><rect x="24" y="30" width="16" height="19" rx="4" fill="#fffdf8"/><path d="M32 33v11M28 37h8" stroke="#c13a6b" stroke-width="2"/><circle cx="20" cy="47" r="3" fill="#ffe08a"/><circle cx="44" cy="47" r="3" fill="#ffb3cc"/><rect x="11" y="53" width="42" height="6" rx="3" fill="#f7c993"/></g></svg>',
+    mg_lamp: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="32" cy="18" r="14" fill="#fff2bf" opacity=".75" stroke="none"/><path d="M38 7a12 12 0 1 0 0 22 10 10 0 0 1 0-22z" fill="#ffe08a"/><path d="M32 30v22" stroke="#c98a5a" stroke-width="3"/><path d="M22 55h20l-4-6H26z" fill="#f7c993"/><ellipse cx="32" cy="56" rx="13" ry="4" fill="#e8b78a"/><path d="M46 12l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#fff" stroke-width="1.5"/></g></svg>',
+    mg_scroll: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M27 7h10" stroke-width="2.6"/><rect x="16" y="10" width="32" height="44" rx="5" fill="#fff7e6"/><rect x="12" y="8" width="40" height="7" rx="3.5" fill="#f7c993"/><rect x="12" y="49" width="40" height="7" rx="3.5" fill="#f7c993"/><path d="M23 20h18M23 26h18M23 32h18M23 38h12" stroke="#c13a6b" stroke-width="1.8"/><circle cx="42" cy="43" r="4.5" fill="#ef6a86" stroke="#fff" stroke-width="1.4"/><path d="M42 40v6M39.5 43h5" stroke="#fff" stroke-width="1.4"/></g></svg>',
+    mg_plaque: '<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#b65c79" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="7" y="15" width="50" height="36" rx="9" fill="#ef6a86"/><rect x="12" y="20" width="40" height="26" rx="5" fill="none" stroke="#ffe08a" stroke-width="2" stroke-dasharray="4 3"/><text x="32" y="36" text-anchor="middle" font-size="15" font-family="Kaiti SC, STKaiti, KaiTi, serif" font-weight="700" fill="#ffe08a" stroke="none">终章</text><circle cx="32" cy="10" r="3" fill="#ffe08a"/><path d="M18 51l-5 5M46 51l5 5" stroke="#f7c993" stroke-width="3"/></g></svg>'
+  };
+  function msBigSvg(at) { const m = MILESTONE_BIG_BY_AT[at]; return m ? (MILESTONE_BIG_ART[m.id] || '') : ''; }
+  function milestoneCardsHtml(scope) {
+    const ms = save.milestones || defaultMilestones();
+    const bigHtml = MILESTONE_BIG.map(function (m) {
+      const on = ms.big.indexOf(m.at) !== -1;
+      return '<div class="ms-big-card' + (on ? ' on' : '') + '" data-at="' + m.at + '" title="' + (on ? m.name + ' · ' + m.desc : '收齐 ' + m.at + ' 首解锁') + '">' +
+        '<span class="ms-art">' + MILESTONE_BIG_ART[m.id] + '</span>' +
+        '<span class="ms-nm">' + U.esc(m.name) + '</span>' +
+        '<span class="ms-at">' + (on ? '已获得' : '第 ' + m.at + ' 首') + '</span>' +
+      '</div>';
+    }).join('');
+    const stickerHtml = MILESTONE_SMALL.map(function (at, idx) {
+      const on = ms.small.indexOf(at) !== -1;
+      return '<div class="ms-sticker-card' + (on ? ' on' : '') + '" data-at="' + at + '" title="' + (on ? '限定诗签相框贴纸 · 第 ' + at + ' 首' : '收齐 ' + at + ' 首解锁') + '">' +
+        '<span class="ms-art">' + msStickerSvg(at, idx) + '</span>' +
+        '<span class="ms-at">' + (on ? '第 ' + at + ' 首' : '未解锁') + '</span>' +
+      '</div>';
+    }).join('');
+    return '<div class="ms-panel ' + scope + '" id="' + (scope === 'room' ? 'msShelf' : 'msBook') + '">' +
+      '<div class="ms-big-row">' + bigHtml + '</div>' +
+      '<div class="ms-sticker-row">' + stickerHtml + '</div>' +
+    '</div>';
+  }
+  function skinPreviewHtml(sk) {
+    return '<span class="sk-sw sk-' + sk.id + '" aria-hidden="true"></span>';
+  }
+  function skinShopHtml() {
+    return SKIN_CATS.map(function (cat) {
+      const active = activeSkinId(cat.id);
+      const cards = ['<button type="button" class="skin-card owned sk-default' + (active === '' ? ' on' : '') + '" data-apply="' + cat.id + ':">' +
+        '<span class="sk-sw sk-default">' + cat.icon + '</span><span class="sk-nm">原样式</span><span class="fc-st">' + (active === '' ? '使用中' : '点击使用') + '</span></button>'];
+      SKINS.filter(function (sk) { return sk.cat === cat.id; }).forEach(function (sk) {
+        if (save.skins.owned.indexOf(sk.id) !== -1) {
+          const on = active === sk.id;
+          cards.push('<button type="button" class="skin-card owned' + (on ? ' on' : '') + '" data-apply="' + cat.id + ':' + sk.id + '" data-sid="' + sk.id + '">' +
+            '<span class="sk-sw sk-' + sk.id + '" aria-hidden="true"></span>' +
+            '<span class="sk-nm">' + U.esc(sk.name) + '</span>' +
+            '<span class="fc-st">' + (on ? '使用中' : '点击使用') + '</span></button>');
+        } else {
+          cards.push('<div class="skin-card locked" data-sid="' + sk.id + '">' +
+            '<span class="sk-sw sk-' + sk.id + '" aria-hidden="true"></span>' +
+            '<span class="sk-nm">' + U.esc(sk.name) + '</span>' +
+            '<button type="button" class="skin-buy" data-buysid="' + sk.id + '">🖋 ' + sk.price + '</button></div>');
+        }
+      });
+      return '<div class="skin-cat" data-cat="' + cat.id + '">' +
+        '<div class="skin-cat-title">' + cat.icon + ' ' + cat.label + '</div>' +
+        '<div class="skin-grid">' + cards.join('') + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
   /* ---------- 存档 ---------- */
-  function defaultSave() { return { ink: 0, cleared: 1, poems: {}, pets: {}, showOutfit: '', showPet: '', petOutfits: {}, furni: STARTER_FURNI.slice(), room: { custom: false, layout: {} } }; }
+  function defaultTut() { return { home: false, a: false, b: false, done: false, skipped: false }; }
+  function defaultSave() { return { ink: 0, cleared: 1, poems: {}, pets: {}, showOutfit: '', showPet: '', petOutfits: {}, furni: STARTER_FURNI.slice(), room: { custom: false, layout: {} }, tut: defaultTut(), skins: defaultSkins(), milestones: defaultMilestones() }; }
+  function tutActive() { return !save.tut.done && !save.tut.skipped; }
   function loadSave() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
@@ -761,6 +890,22 @@
           if (s.petOutfits && typeof s.petOutfits === 'object') {
             Object.keys(s.petOutfits).forEach(function (k) { if (typeof s.petOutfits[k] === 'string') out.petOutfits[k] = s.petOutfits[k]; });
           }
+          // 2026-12-20 新手引导（旧档缺 tut 字段自动补默认，不影响原存档键名/进度）
+          const t = (s.tut && typeof s.tut === 'object') ? s.tut : {};
+          out.tut = { home: !!t.home, a: !!t.a, b: !!t.b, done: !!t.done, skipped: !!t.skipped };
+          // 2026-12-20 P0-5 提案 B：小窝皮肤（旧档默认原样式、不自动扣费）
+          out.skins = defaultSkins();
+          if (s.skins && typeof s.skins === 'object') {
+            if (Array.isArray(s.skins.owned)) {
+              out.skins.owned = s.skins.owned.filter(function (id, idx, arr) { return !!SKIN_BY_ID[id] && arr.indexOf(id) === idx; });
+            }
+            SKIN_CATS.forEach(function (c) {
+              const id = s.skins[c.id], sk = SKIN_BY_ID[id];
+              if (typeof id === 'string' && sk && sk.cat === c.id && out.skins.owned.indexOf(id) !== -1) out.skins[c.id] = id;
+            });
+          }
+          // 2026-12-20 P0-5 提案 B：里程碑（旧档按已收诗签数自动补齐，不改存档键名）
+          out.milestones = defaultMilestones();
           // 2026-12-19 小窝家具 / 自由布局（旧档缺字段补默认）
           out.furni = Array.isArray(s.furni)
             ? s.furni.filter(function (id, idx, arr) { return !!FURNI_BY_ID[id] && arr.indexOf(id) === idx; })
@@ -790,6 +935,9 @@
               });
             }
           }
+          let doneN = 0;
+          POEMS.forEach(function (p) { if (out.poems[p.id]) doneN++; });
+          out.milestones = milestoneStateFor(doneN);
           return out;
         }
       }
@@ -806,8 +954,27 @@
   function doneCount() { return decorCount(); }
   function totalStars() { return POEMS.reduce(function (n, _, i) { return n + bestStars(i); }, 0); }
 
-  /* ---------- 小窝家具 / 自由摆放 helpers ---------- */
+  /* ---------- 小窝家具 / 皮肤 / 里程碑 helpers ---------- */
   function furniOwned(id) { return save.furni.indexOf(id) !== -1; }
+  function syncMilestones() {
+    const prev = (save.milestones && Array.isArray(save.milestones.small) && Array.isArray(save.milestones.big)) ? save.milestones : defaultMilestones();
+    const want = milestoneStateFor(doneCount());
+    const fresh = {
+      small: want.small.filter(function (n) { return prev.small.indexOf(n) === -1; }),
+      big: want.big.filter(function (n) { return prev.big.indexOf(n) === -1; })
+    };
+    save.milestones = want;
+    return fresh;
+  }
+  function applySkin(cat, id) {
+    if (!SKIN_CATS.some(function (c) { return c.id === cat; })) return false;
+    if (id === '') { save.skins[cat] = ''; persist(); return true; }
+    const sk = SKIN_BY_ID[id];
+    if (!sk || sk.cat !== cat || save.skins.owned.indexOf(id) === -1) return false;
+    save.skins[cat] = id;
+    persist();
+    return true;
+  }
   function validRoomKey(k) {
     if (typeof k !== 'string') return false;
     if (k.charAt(0) === 'd') { const n = parseInt(k.slice(1), 10); return 'd' + n === k && n >= 0 && n < POEMS.length; }
@@ -936,6 +1103,16 @@
     else if (tab === 'pets') bindPets();
     else bindRoom();
     screen.scrollTop = 0;
+    // P0-2 按需加载：首次进入「装扮 / 萌宠」才加载 three + 3D 贴图 + pets3d（加载完自动重绘；失败退回平面）
+    if ((tab === 'dress' || tab === 'pets') && p3dLoadState === 'idle') {
+      const wantTab = tab;
+      ensureP3D().then(function (ok) {
+        if (tab === wantTab && !play) {
+          if (!ok && p3dLoadState === 'done') U.toast('3D 舞台暂时不可用，已切换为平面展示喵～', 1500);
+          renderTab();
+        }
+      });
+    }
   }
 
   function renderTabbar() {
@@ -945,15 +1122,24 @@
   /* ---------- 首页（闯关） ---------- */
   function homeHtml() {
     const got = POEMS.filter((_, i) => isDone(i)).length;
+    const showTutHome = tutActive() && !save.tut.home;
     return '' +
       '<div class="brand-row">' +
         '<div class="brand"><span class="seal">喵</span><span>喵星人背古诗</span></div>' +
-        '<button class="icon-btn" id="btnSound" aria-label="音效开关">♪</button>' +
+        '<div class="brand-tools">' +
+          '<button class="icon-btn" id="btnHelp" aria-label="玩法帮助" type="button">?</button>' +
+          '<button class="icon-btn" id="btnSound" aria-label="音效开关" type="button">♪</button>' +
+        '</div>' +
       '</div>' +
       '<div class="hub-hero">' +
         '<div class="hub-cat" id="hubCat" title="点点诗喵" role="button"><img class="cat-pic" src="' + XJ.catPicSrc('idle') + '" alt="诗喵"></div>' +
         '<div class="hub-bubble" id="hubBubble">今天背哪首诗喵？<br>集齐 <b>' + POEMS.length + ' 张诗签</b>，换装扮、领萌宠！<br><span class="tiny">（点我，我会叫）</span></div>' +
       '</div>' +
+      (showTutHome ? '<div class="tut-card" id="tutCard">' +
+        '<div class="tut-head"><span class="tut-step">新手引导 · 三步学会</span><button class="tut-skip" id="tutSkip" type="button">跳过引导</button></div>' +
+        '<div class="tut-body"><span class="tut-num">1</span> 点错字 → <span class="tut-num">2</span> 接一联 → <span class="tut-num">3</span> 领诗签！' +
+          '<div class="tut-sub">点下面粉色的 <b>▶ 开始闯关</b>，诗喵会带你走完第一首《静夜思》喵～</div></div>' +
+      '</div>' : '') +
       '<a class="snake-entry" href="https://rg8mv8vvny-hub.github.io/miaoxingren-beigushi/snake.html">' +
         '<span class="se-ic">🐍</span>' +
         '<span class="se-main"><b>古诗贪吃蛇 <em>新玩法</em></b><small>吃诗句变大蛇 · 围杀小书童 · 赚墨点</small></span>' +
@@ -961,15 +1147,15 @@
       '</a>' +
       '<div class="home-title">一首诗，闯两关喵！</div>' +
       '<div class="stat-row">' +
-        '<div class="stat-chip ink">✨ 墨点 <b id="inkNum">' + save.ink + '</b></div>' +
-        '<div class="stat-chip">📜 诗签 <b>' + got + '/' + POEMS.length + '</b></div>' +
-        '<div class="stat-chip">🎀 装扮 <b>' + unlockedOutfitIds().length + '/' + OUTFITS.length + '</b></div>' +
-        '<div class="stat-chip">🐾 萌宠 <b>' + unlockedPetIds().length + '/' + PETS.length + '</b></div>' +
+        '<div class="stat-chip ink">' + svgUse('ink', 'stat-ic') + '墨点 <b id="inkNum">' + save.ink + '</b></div>' +
+        '<div class="stat-chip">' + svgUse('scroll', 'stat-ic') + '诗签 <b>' + got + '/' + POEMS.length + '</b></div>' +
+        '<div class="stat-chip">' + svgUse('bow', 'stat-ic') + '装扮 <b>' + unlockedOutfitIds().length + '/' + OUTFITS.length + '</b></div>' +
+        '<div class="stat-chip">' + svgUse('paw', 'stat-ic') + '萌宠 <b>' + unlockedPetIds().length + '/' + PETS.length + '</b></div>' +
       '</div>' +
       '<button class="btn primary block big" id="btnStart" type="button">▶ 开始闯关</button>' +
       '<div class="sec-title"><span>选一首诗</span><span class="sec-sub">① 找错字 → ② 接诗配对</span></div>' +
       '<div class="level-list">' + POEMS.map(levelCardHtml).join('') + '</div>' +
-      '<div class="foot-note">原型演示 · 不联网 · 无真实广告（「看视频」按钮点一下直接生效）</div>';
+      '<div class="foot-note">每收一首诗点亮一张诗签 · 进度会自动保存在本机喵～</div>';
   }
 
   function levelCardHtml(p, i) {
@@ -978,7 +1164,7 @@
     const longT = tn >= 9 ? ' long xlong' : (tn >= 6 ? ' long' : '');
     let right, sub, icon;
     if (!unlocked) {
-      icon = '🔒';
+      icon = svgUse('lock', 'ui-ic');
       sub = '通关上一首解锁喵～';
       right = '<span class="lv-status">未解锁</span>';
     } else if (done) {
@@ -1000,8 +1186,35 @@
     '</button>';
   }
 
+  function openHelp() {
+    U.sfx.tap();
+    XJ.overlay.open('' +
+      '<div class="sheet-cat">' + XJ.catPic('happy') + '</div>' +
+      '<h2>怎么玩喵？</h2>' +
+      '<div class="help-list">' +
+        '<div class="help-item"><span class="hi-ic">1</span><div class="hi-tx"><b>找错字</b>诗里藏了 <em>2 个错别字</em>，点一下它们：点对变粉红 ✓ 并告诉小朋友为什么错；点错会掉 1 条小鱼干（共 3 条）。限时内找齐就过关。</div></div>' +
+        '<div class="help-item"><span class="hi-ic">2</span><div class="hi-tx"><b>接诗配对</b>每次拿一摞最上面那张牌；<em>「上」句牌 + 它的「下」句牌</em>进诗笈会自动消除。收齐这首诗的全部联就过关；诗笈 7 格，放满会失败。带 <em>✦</em> 金边的是这首诗的牌。</div></div>' +
+        '<div class="help-item"><span class="hi-ic">3</span><div class="hi-tx"><b>领诗签和墨点</b>每收齐一首诗点亮 1 张诗签、解锁小窝装饰；墨点可以在小窝买家具、在萌宠页投喂伙伴，还能在衣橱换装扮。</div></div>' +
+        '<div class="help-item"><span class="hi-ic">?</span><div class="hi-tx"><b>小鱼干和墨点不一样</b>小鱼干只管关卡里点错/复活；墨点是存进小窝的奖励，回小屋、萌宠页、装扮页都能花。</div></div>' +
+      '</div>' +
+      '<div class="acts"><button class="btn primary block" id="ovHelpOk" type="button">知道啦，去闯关喵！</button></div>'
+    );
+    const ok = $('ovHelpOk');
+    if (ok) ok.addEventListener('click', function () { U.sfx.tap(); closeOverlay(); });
+  }
+
   function bindHome() {
     XJ.soundBtn($('btnSound'));
+    const hb = $('btnHelp');
+    if (hb) hb.addEventListener('click', openHelp);
+    const ts = $('tutSkip');
+    if (ts) ts.addEventListener('click', function () {
+      U.sfx.tap();
+      save.tut.skipped = true;
+      persist();
+      renderTab();
+      U.toast('已跳过新手引导，可随时点右上角「?」看玩法喵～', 1500);
+    });
     const cat = $('hubCat'), bubble = $('hubBubble');
     const moods = ['idle', 'happy', 'worried', 'cheer'];
     const lines = [
@@ -1040,6 +1253,9 @@
         '<div class="page-title">📜 诗签收集 <b>' + got + '/' + POEMS.length + '</b></div>' +
         '<div class="page-sub">每收齐一首诗，点亮一张诗签；点一下点亮的诗签，就能看全诗和易错字喵～</div>' +
       '</div>' +
+      '<div class="sec-title"><span>🏅 里程碑收藏</span><span class="sec-sub">贴纸 ' + (save.milestones ? save.milestones.small.length : 0) + '/11 · 摆件 ' + (save.milestones ? save.milestones.big.length : 0) + '/4</span></div>' +
+      milestoneCardsHtml('book') +
+      '<div class="sec-title"><span>📜 全部诗签</span><span class="sec-sub">共 ' + POEMS.length + ' 首</span></div>' +
       '<div class="poem-grid">' + POEMS.map(bookCardHtml).join('') + '</div>' +
       '<div class="foot-note">集齐 ' + POEMS.length + ' 张诗签，小窝就装满啦！</div>';
   }
@@ -1050,8 +1266,8 @@
     const longT = tn >= 9 ? ' long xlong' : (tn >= 6 ? ' long' : '');
     if (!done) {
       return '<div class="bm-card locked" data-idx="' + i + '">' +
-        '<div class="bm-top"><span>第 ' + (i + 1) + ' 首</span><span class="bm-lock">' + (unlocked ? '待收' : '🔒') + '</span></div>' +
-        '<div class="bm-ic">' + (unlocked ? '❔' : '🔒') + '</div>' +
+        '<div class="bm-top"><span>第 ' + (i + 1) + ' 首</span><span class="bm-lock">' + (unlocked ? '待收' : '未解锁') + '</span></div>' +
+        '<div class="bm-ic">' + (unlocked ? svgUse('scroll', 'ui-ic') : svgUse('lock', 'ui-ic')) + '</div>' +
         '<div class="bm-title">' + (unlocked ? '待收集' : '未解锁') + '</div>' +
         '<div class="bm-hint">' + (unlocked ? '去闯关收诗签 ›' : '通关上一首解锁') + '</div>' +
       '</div>';
@@ -1099,15 +1315,57 @@
     $('ovPoemClose').onclick = function () { U.sfx.tap(); closeOverlay(); };
   }
 
+  /* ---------- 3D 资源按需加载（P0-2 首包瘦身：首屏不再同步加载 three + pets3d_tex + pets3d） ---------- */
+  let p3dLoadPromise = null;
+  let p3dLoadState = 'idle'; // idle | loading | done
+  let p3dOkNow = false;
+  const OUTFIT_OWNER_DEFAULT = { of_tu: 'cat', of_hu: 'fox', of_xiong: 'panda', of_dan: 'chick', of_jiuwei: 'feifei', of_lushu: 'lushu', of_feng: 'chenghuang', of_long: 'hamster', of_wenyao: 'puppy', of_feifei: 'rabbit' };
+  function p3dOk() { return !!(p3dOkNow && window.XJ && XJ.pet3d && XJ.pet3d.ok); }
+  function p3dLoading() { return p3dLoadState === 'loading'; }
+  function loadScriptOnce(src) {
+    return new Promise(function (resolve, reject) {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = false;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error('script load failed: ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function ensureP3D() {
+    if (p3dLoadPromise) return p3dLoadPromise;
+    if (window.XJ && XJ.pet3d) {
+      p3dOkNow = !!(XJ.pet3d && XJ.pet3d.ok);
+      p3dLoadState = 'done';
+      p3dLoadPromise = Promise.resolve(p3dOkNow);
+      return p3dLoadPromise;
+    }
+    p3dLoadState = 'loading';
+    const srcs = ['vendor/three.min.js', 'pets3d_tex.js', 'pets3d.js'];
+    p3dLoadPromise = srcs.reduce(function (pr, src) {
+      return pr.then(function () { return loadScriptOnce(src); });
+    }, Promise.resolve()).then(function () {
+      p3dOkNow = !!(window.XJ && XJ.pet3d && XJ.pet3d.ok);
+      p3dLoadState = 'done';
+      return p3dOkNow;
+    }).catch(function () {
+      p3dOkNow = false;
+      p3dLoadState = 'done';
+      return false;
+    });
+    return p3dLoadPromise;
+  }
+
   /* ---------- 装扮：《山海衣橱》——3D 萌宠当模特，10 件装扮直接穿在宠物身上（2026-12-19 改版） ---------- */
   let dressSay = '';
   let petSay = '';
   let stage3d = null;      // 当前页面的 3D 舞台（XJ.pet3d.mount 返回值）
   let dressPreview = '';   // 点未解锁装扮时，信息卡预览它的出处与故事
-  const P3D_OK = !!(window.XJ && XJ.pet3d && XJ.pet3d.ok);
   // 专属装扮：每件装扮只给固定的一只宠物穿（不在 pets3d.owner 里时默认给诗喵）
-  const OUTFIT_OWNER = (window.XJ && XJ.pet3d && XJ.pet3d.owner) || {};
-  function outfitOwnerId(o) { return OUTFIT_OWNER[o.id] || 'cat'; }
+  function outfitOwnerId(o) {
+    const m = (window.XJ && XJ.pet3d && XJ.pet3d.owner) || OUTFIT_OWNER_DEFAULT;
+    return m[o.id] || OUTFIT_OWNER_DEFAULT[o.id] || 'cat';
+  }
   const PET_SHORT = { cat: '诗喵', hamster: '仓鼠', rabbit: '兔兔', chick: '小鸡', puppy: '小狗', fox: '狐狸', panda: '熊猫', ciwei: '刺猬', feifei: '朏朏', jiuwei: '九尾狐', qie: '企鹅', lushu: '鹿蜀', chenghuang: '乘黄', wenyao: '文鳐', jingwei: '精卫', xiaolu: '小鹿' };
   function petShortName(pid) { return PET_SHORT[pid] || petNameOf(pid); }
 
@@ -1181,14 +1439,15 @@
       '<div class="wardrobe">' +
         '<div class="wr-stage p3d-stage" id="wrStage">' +
           '<span class="wr-spark s1">✦</span><span class="wr-spark s2">✧</span><span class="wr-spark s3">✦</span>' +
-          (P3D_OK
+          (p3dOk()
             ? '<div class="p3d-host" id="wear3d"></div>'
             : '<div class="wr-frame"><img class="wr-img" id="wrImg" src="' + cur.img + '" alt="' + U.esc(cur.name) + '" draggable="false"></div>') +
-          (P3D_OK ? '<div class="p3d-hint">👆 按住拖动转圈 · 点一下蹦一蹦</div>' : '') +
-          (P3D_OK ? '<button class="p3d-off' + (wornId ? '' : ' hidden') + '" id="btnTakeOff" type="button">脱下</button>' : '') +
+          (p3dOk() ? '<div class="p3d-hint">👆 按住拖动转圈 · 点一下蹦一蹦</div>' : '') +
+          (p3dLoading() ? '<div class="p3d-loading" id="p3dLoadingDress">✨ 3D 萌宠加载中…</div>' : '') +
+          (p3dOk() ? '<button class="p3d-off' + (wornId ? '' : ' hidden') + '" id="btnTakeOff" type="button">脱下</button>' : '') +
           '<span class="wr-tag ' + (wo ? wo.kind : 'animal') + '" id="wrTag">' + U.esc(wo ? wo.name : '山海衣橱') + '</span>' +
         '</div>' +
-        (P3D_OK ? '<div class="pc-row" id="wearPetChips">' + wearPetChipsHtml(pid) + '</div>' : '') +
+        (p3dOk() ? '<div class="pc-row" id="wearPetChips">' + wearPetChipsHtml(pid) + '</div>' : '') +
         '<div class="wr-info" id="wearInfo">' + dressInfoHtml(cur) + '</div>' +
       '</div>' +
       '<div class="page-head">' +
@@ -1318,7 +1577,7 @@
       setDressSub(dressSay);
       refreshDressDom();
     });
-    if (P3D_OK) {
+    if (p3dOk()) {
       const pid = currentPetId();
       stage3d = XJ.pet3d.mount($('wear3d'), {
         pet: pid, outfit: petOutfitId(pid),
@@ -1362,7 +1621,7 @@
           return '<span class="pp-pet" data-id="' + pt.id + '" style="animation-delay:' + (i * 0.15).toFixed(2) + 's" title="' + U.esc(pt.name) + '">' + petIconHtml(pt, 'pp-img') + '</span>';
         }).join('')
       : '<span class="pp-empty">收齐第 1 首诗，迎来第一只萌宠伙伴！</span>';
-    const park = P3D_OK
+    const park = p3dOk()
       ? '<div class="pet-park p3d-park" id="petPark">' +
           '<span class="pp-sun">☀️</span><span class="pp-cloud c1">☁️</span><span class="pp-cloud c2">☁️</span>' +
           '<div class="p3d-host" id="pet3dHost"></div>' +
@@ -1371,6 +1630,7 @@
       : '<div class="pet-park">' +
           '<span class="pp-sun">☀️</span><span class="pp-cloud c1">☁️</span><span class="pp-cloud c2">☁️</span>' +
           '<div class="pp-row">' + parkPets + '</div>' +
+          (p3dLoading() ? '<div class="p3d-loading" id="p3dLoadingPets">✨ 3D 萌宠加载中…</div>' : '') +
         '</div>';
     const shjCount = PETS.filter(function (p) { return p.kind === 'shj' && petUnlocked(p); }).length;
     const shjTotal = PETS.filter(function (p) { return p.kind === 'shj'; }).length;
@@ -1384,7 +1644,7 @@
       (say ? '<div class="pet-say">' + U.esc(say) + '</div>' : '') +
       '<div class="page-head">' +
         '<div class="page-title">🐾 萌宠伙伴 <b>' + unlocked.length + '/' + PETS.length + '</b><span class="pt-sub">山海经 ' + shjCount + '/' + shjTotal + '</span></div>' +
-        '<div class="page-sub">点下面的萌宠卡片就能请它上台（3D 立体）；每来一只新伙伴送 <b>' + PET_MEET_GIFT + ' 墨点</b>。点「投喂」花 ' + PET_FEED_COST + ' 墨点加 1 颗心，集满 ' + PET_HEARTS_MAX + ' 心一次性奖励 <b>' + PET_FULL_REWARD + ' 墨点</b>！</div>' +
+        '<div class="page-sub">点下面的萌宠卡片就能请它上台（3D 立体）；每来一只新伙伴送 <b>' + PET_MEET_GIFT + ' 墨点</b>。点「投喂」花 ' + PET_FEED_COST + ' 墨点加 1 颗心，集满 ' + PET_HEARTS_MAX + ' 心一次性奖励 <b>' + PET_FEED_REWARD + ' 墨点</b>！</div>' +
       '</div>' +
       '<div class="pet-grid">' + PETS.map(petCardHtml).join('') + '</div>' +
       '<div class="foot-note">点萌宠会和你打招呼；去「装扮」页给每只萌宠挑衣服，解锁的萌宠还会去小窝陪你喵～</div>';
@@ -1417,7 +1677,7 @@
       (pt.from ? '<div class="pet-from">' + U.esc(pt.from) + '</div>' : '') +
       '<div class="pet-hearts">' + hearts + '</div>' +
       (full
-        ? '<div class="pet-done">🎉 已奖励 +' + PET_FULL_REWARD + ' 墨点</div>'
+        ? '<div class="pet-done">🎉 已奖励 +' + PET_FEED_REWARD + ' 墨点</div>'
         : '<button class="btn primary sm pet-feed" data-feed="' + pt.id + '" type="button">🍖 投喂 · ' + PET_FEED_COST + ' 墨点</button>') +
     '</div>';
   }
@@ -1483,7 +1743,7 @@
         U.toast('解锁条件：' + petCondText(pt) + ' 喵～', 1400);
       });
     });
-    if (P3D_OK) {
+    if (p3dOk()) {
       const pid = currentPetId();
       stage3d = XJ.pet3d.mount($('pet3dHost'), {
         pet: pid, outfit: petOutfitId(pid),
@@ -1513,7 +1773,7 @@
     let fullNow = false;
     if (st.hearts >= PET_HEARTS_MAX && !st.rewarded) {
       st.rewarded = true;
-      save.ink += PET_FULL_REWARD;
+      save.ink += PET_FEED_REWARD;
       fullNow = true;
     }
     save.pets[id] = { hearts: st.hearts, rewarded: st.rewarded };
@@ -1529,9 +1789,9 @@
       XJ.overlay.open('' +
         '<div class="sheet-cat emoji-cat">' + petPic + '</div>' +
         '<h2>最佳拍档 · ' + U.esc(pt.name) + '！</h2>' +
-        '<div class="sub">亲密度集满 ' + PET_HEARTS_MAX + ' 心，奖励 <b>+' + PET_FULL_REWARD + ' 墨点</b>！<br>「' + U.esc(pt.name) + '」会一直在小窝陪你背诗喵～</div>' +
+        '<div class="sub">亲密度集满 ' + PET_HEARTS_MAX + ' 心，奖励 <b>+' + PET_FEED_REWARD + ' 墨点</b>！<br>「' + U.esc(pt.name) + '」会一直在小窝陪你背诗喵～</div>' +
         '<div class="stats">' +
-          '<div class="stat"><b>+' + PET_FULL_REWARD + '</b><span>宠物奖励墨点</span></div>' +
+          '<div class="stat"><b>+' + PET_FEED_REWARD + '</b><span>宠物奖励墨点</span></div>' +
           '<div class="stat"><b>' + PET_HEARTS_MAX + ' / ' + PET_HEARTS_MAX + '</b><span>亲密度</span></div>' +
           '<div class="stat"><b>' + save.ink + '</b><span>墨点余额</span></div>' +
         '</div>' +
@@ -1640,16 +1900,21 @@
       '</button>';
     }).join('');
 
+    const skinCls = roomSkinClasses();
+    const moonLampHtml = activeSkinId('decor') === 'wd_moon'
+      ? '<div class="rb-moonlamp" aria-hidden="true"><svg viewBox="0 0 40 66"><path d="M20 0v18" stroke="#c98a5a" stroke-width="2.2" stroke-linecap="round"/><circle cx="20" cy="36" r="17" fill="#fff2bf" opacity=".8"/><path d="M25 22a14 14 0 1 0 0 28 11.5 11.5 0 0 1 0-28z" fill="#ffe08a" stroke="#b65c79" stroke-width="2"/><path d="M20 53l2.4 5 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z" fill="#ffb3cc" stroke="#b65c79" stroke-width="1.4"/></svg></div>'
+      : '';
     return '' +
       '<div class="brand-row">' +
         '<div class="brand"><span class="seal">喵</span><span>诗喵的小窝</span></div>' +
         '<button class="icon-btn" id="btnSound" aria-label="音效开关">♪</button>' +
       '</div>' +
       '<div class="room-hero">' +
-        '<div class="room-big' + (roomPending ? ' placing' : '') + '" id="roomBig">' +
+        '<div class="room-big' + (roomPending ? ' placing' : '') + (skinCls ? ' ' + skinCls : '') + '" id="roomBig">' +
           '<div class="rb-window"><span class="rb-moon">🌙</span><span class="rb-star s1">✦</span><span class="rb-star s2">✦</span><span class="rb-star s3">✦</span><i class="rb-curtain cl"></i><i class="rb-curtain cr"></i><i class="rb-curtain-rod"></i></div>' +
           '<div class="rb-lights">' + lightsHtml + '</div>' +
           '<div class="rb-frame"><span class="rf-heart">♥</span><span class="rf-paw">🐾</span></div>' +
+          moonLampHtml +
           '<div class="rb-plate">诗喵的小窝</div>' +
           '<div class="rb-wainscot"></div>' +
           '<div class="rb-board"><span class="rb-board-tag">诗签展示墙 · 12 枚</span></div>' +
@@ -1666,11 +1931,15 @@
         '<button type="button" class="room-tool" id="btnRoomAuto">✨ 一键自动摆放</button>' +
         '<span class="room-save-note">摆放自动保存 · 点房间里可拖动/收纳</span>' +
       '</div>' +
+      '<div class="sec-title"><span>🏅 里程碑陈列</span><span class="sec-sub">每 7 首贴纸 · 每 21 首摆件</span></div>' +
+      milestoneCardsHtml('room') +
       '<div class="sec-title"><span>🪑 家具商店</span><span class="ink-pill">🖋 墨点 <b id="roomInk">' + save.ink + '</b></span></div>' +
       '<div class="furni-grid">' + furniShopHtml + '</div>' +
+      '<div class="sec-title"><span>🎨 小屋皮肤</span><span class="sec-sub">墙纸 / 地板 / 窗帘 / 墙饰 · 可购买可切换</span></div>' +
+      '<div class="skin-shop" id="skinShop">' + skinShopHtml() + '</div>' +
       '<div class="sec-title"><span>🧧 诗签装饰</span><span class="sec-sub">收齐一首诗解锁一件 · 可摆可收纳</span></div>' +
       '<div class="decor-list">' + decorChipsHtml + '</div>' +
-      '<div class="foot-note">家具用墨点购买（闯关 / 贪吃蛇都能赚墨点）· 装扮去「装扮」页换 · 萌宠去「萌宠」页投喂<br><button class="linkbtn reset-link" id="btnResetSave" type="button">重置进度（从头再玩）</button></div>';
+      '<div class="foot-note">家具、皮肤用墨点购买（闯关 / 贪吃蛇都能赚墨点）· 装扮去「装扮」页换 · 萌宠去「萌宠」页投喂<br><button class="linkbtn reset-link" id="btnResetSave" type="button">重置进度（从头再玩）</button></div>';
   }
 
   function roomEventPoint(room, clientX, clientY) {
@@ -1813,6 +2082,41 @@
       });
     });
 
+    document.querySelectorAll('.skin-buy').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        const id = btn.dataset.buysid;
+        const sk = SKIN_BY_ID[id];
+        if (!sk || save.skins.owned.indexOf(id) !== -1) return;
+        if (save.ink < sk.price) {
+          U.sfx.bad();
+          U.toast('墨点还差 ' + (sk.price - save.ink) + '，去闯关或贪吃蛇赚墨点吧～', 1600);
+          return;
+        }
+        save.ink -= sk.price;
+        save.skins.owned.push(id);
+        save.skins[sk.cat] = id;
+        persist();
+        U.sfx.chime();
+        const sc = $('screen').scrollTop;
+        renderTab(); $('screen').scrollTop = sc;
+        U.toast('买到「' + sk.name + '」啦！已经换上啦 ✨', 1500);
+      });
+    });
+
+    document.querySelectorAll('.skin-card.owned[data-apply]').forEach(function (card) {
+      card.addEventListener('click', function () {
+        const pair = (card.dataset.apply || '').split(':');
+        const cat = pair[0], id = pair[1] || '';
+        U.sfx.tap();
+        if (activeSkinId(cat) === id) { U.toast('正在使用「' + (id ? SKIN_BY_ID[id].name : '原样式') + '」喵～', 1100); return; }
+        if (!applySkin(cat, id)) return;
+        const sc = $('screen').scrollTop;
+        renderTab(); $('screen').scrollTop = sc;
+        U.toast(id ? '已换上「' + SKIN_BY_ID[id].name + '」✨' : '已换回原样式喵～', 1300);
+      });
+    });
+
     $('btnRoomAuto').addEventListener('click', function () {
       U.sfx.tap();
       save.room = { custom: false, layout: {} };
@@ -1902,9 +2206,11 @@
   function startLevel(i) {
     const p = POEMS[i];
     closeOverlay();
+    if (i === 0 && tutActive() && !save.tut.home) { save.tut.home = true; persist(); }
+    const timeMax = aTimeFor(i);
     play = {
       idx: i, poem: p, stage: 'A',
-      a: { hearts: A_HEARTS, timeLeft: A_TIME, found: {}, foundCount: 0, wrongTaps: 0, hintUsed: false, revived: false, running: true, lastTick: performance.now(), score: 0, timeUsed: 0 },
+      a: { hearts: A_HEARTS, timeLeft: timeMax, timeMax: timeMax, found: {}, foundCount: 0, wrongTaps: 0, hintUsed: false, revived: false, running: true, lastTick: performance.now(), score: 0, timeUsed: 0 },
       b: null
     };
     renderPlayShell();
@@ -1921,7 +2227,10 @@
       '<header class="nav">' +
         '<button class="back" id="btnBack" aria-label="返回首页" type="button">‹</button>' +
         '<span class="nav-title" id="playTitle">' + U.esc(p.title) + ' · 两关</span>' +
-        '<button class="icon-btn" id="btnSound" aria-label="音效开关" type="button">♪</button>' +
+        '<div class="brand-tools">' +
+          '<button class="icon-btn" id="btnHelpPlay" aria-label="玩法帮助" type="button">?</button>' +
+          '<button class="icon-btn" id="btnSound" aria-label="音效开关" type="button">♪</button>' +
+        '</div>' +
       '</header>' +
       '<div class="step-bar">' +
         '<span class="step" id="stepA">① 找错字</span>' +
@@ -1931,19 +2240,31 @@
       '<div id="stageA"></div>' +
       '<div id="stageB" class="hidden"></div>';
     XJ.soundBtn($('btnSound'));
+    const hp = $('btnHelpPlay');
+    if (hp) hp.addEventListener('click', openHelp);
     $('btnBack').addEventListener('click', function () { U.sfx.tap(); leavePlay(); });
     screen.scrollTop = 0;
   }
 
   /* ---------- 阶段 A：找错字 ---------- */
+  function skipTutorial() {
+    save.tut.skipped = true;
+    persist();
+    document.querySelectorAll('.tut-card.inline, .tut-bar').forEach(function (el) { el.classList.add('hidden'); });
+    document.querySelectorAll('.pcard.tut-hi').forEach(function (el) { el.classList.remove('tut-hi'); });
+    U.toast('已跳过新手引导，可随时点右上角「?」看玩法喵～', 1500);
+  }
+
   function startStageA() {
     closeOverlay();
     const p = play.poem;
     const a = play.a;
-    a.hearts = A_HEARTS; a.timeLeft = A_TIME; a.found = {}; a.foundCount = 0;
+    a.timeMax = aTimeFor(play.idx);
+    a.hearts = A_HEARTS; a.timeLeft = a.timeMax; a.found = {}; a.foundCount = 0;
     a.wrongTaps = 0; a.hintUsed = false; a.revived = false; a.running = true;
     a.lastTick = performance.now(); a.score = 0; a.timeUsed = 0;
     play.stage = 'A';
+    const showTutA = tutActive() && play.idx === 0 && !save.tut.a;
     const sa = $('stageA'), sb = $('stageB');
     sa.classList.remove('hidden'); sb.classList.add('hidden');
     $('stepA').classList.add('on'); $('stepA').classList.remove('done'); $('stepB').classList.remove('on'); $('stepB').classList.remove('done');
@@ -1951,7 +2272,7 @@
       '<div class="a-hud">' +
         '<div class="fish-row" id="hearts" aria-label="小鱼干"></div>' +
         '<div class="a-timer">' +
-          '<div class="a-time-num">⏱ <span id="timeNum">' + A_TIME + '</span> 秒</div>' +
+          '<div class="a-time-num">⏱ <span id="timeNum">' + a.timeMax + '</span> 秒</div>' +
           '<div class="a-time-bar"><div class="a-time-fill" id="timeFill"></div></div>' +
         '</div>' +
         '<div class="a-progress">已抓 <b id="progFound">0</b>/' + p.errors.length + '</div>' +
@@ -1960,6 +2281,11 @@
         '<div class="cat-box" id="catA"></div>' +
         '<div class="cat-bubble" id="bubbleA">这首《' + U.esc(p.title) + '》我背错了 <b>' + p.errors.length + ' 个字</b>，帮我找出来喵～</div>' +
       '</div>' +
+      (showTutA ? '<div class="tut-card inline" id="tutA">' +
+        '<div class="tut-head"><span class="tut-step">新手引导 · 第 1 步 / 共 3 步 · 点错字</span><button class="tut-skip" id="tutASkip" type="button">跳过引导</button></div>' +
+        '<div class="tut-body"><span class="tut-num">1</span> 点一下诗里写错的字：点对会变粉红 ✓，还会告诉你为什么错喵～' +
+          '<div class="tut-sub">点错会掉 1 条小鱼干；找齐 2 个错字就进入第 2 关「接诗配对」</div></div>' +
+      '</div>' : '') +
       '<div class="find-card">' +
         '<div class="find-head">' +
           '<div class="find-title">' + U.esc(p.title) + '</div>' +
@@ -1970,7 +2296,7 @@
         '<div class="found-notes" id="foundNotes"></div>' +
       '</div>' +
       '<div class="a-acts">' +
-        '<button class="btn ghost sm" id="btnHint" type="button"><span>💡 提示 1 个错字</span><span class="demo-tag">看视频 · 原型直接可用</span></button>' +
+        '<button class="btn ghost sm" id="btnHint" type="button"><span>💡 提示 1 个错字</span><span class="tip-tag">本关 1 次</span></button>' +
       '</div>' +
       '<div class="a-notes-line">点对变粉红 ✓，还告诉小朋友为什么错<br>点错掉一条小鱼干；掉光或超时 → 看视频可以复活喵</div>';
     $('catA').innerHTML = XJ.catFace('idle');
@@ -1978,6 +2304,8 @@
     renderAHud();
     renderANotes();
     $('btnHint').addEventListener('click', useAHint);
+    const tas = $('tutASkip');
+    if (tas) tas.addEventListener('click', function () { U.sfx.tap(); skipTutorial(); });
     ensureTick();
     const sc = $('screen'); if (sc) sc.scrollTop = 0;
   }
@@ -2021,7 +2349,7 @@
     const tn = $('timeNum'), tf = $('timeFill'), pf = $('progFound');
     if (tn) tn.textContent = Math.max(0, Math.ceil(a.timeLeft));
     if (tf) {
-      tf.style.width = (U.clamp(a.timeLeft / A_TIME, 0, 1) * 100).toFixed(1) + '%';
+      tf.style.width = (U.clamp(a.timeLeft / (a.timeMax || A_TIME), 0, 1) * 100).toFixed(1) + '%';
       tf.classList.toggle('low', a.timeLeft < 10);
     }
     if (pf) pf.textContent = a.foundCount;
@@ -2064,12 +2392,16 @@
       btn.classList.remove('hint');
       btn.classList.add('found', 'tap-ok');
       U.sfx.ok(a.foundCount); U.sfx.meow('ok'); U.vibrate(10);
+      if (play.idx === 0 && tutActive() && !save.tut.a) {
+        save.tut.a = true; persist();
+        const tb = $('tutA'); if (tb) tb.classList.add('hidden');
+      }
       renderANotes(); renderAHud();
       if (a.foundCount === p.errors.length) {
         a.running = false;
-        a.timeUsed = Math.max(1, Math.round(A_TIME - a.timeLeft));
+        a.timeUsed = Math.max(1, Math.round((a.timeMax || A_TIME) - a.timeLeft));
         a.score += Math.max(0, Math.ceil(a.timeLeft)) * 2;
-        setCatA('cheer', '喵喵喵！' + p.errors.length + ' 个错字都抓到啦，谢谢 you！');
+        setCatA('cheer', '喵喵喵！' + p.errors.length + ' 个错字都抓到啦，谢谢你喵！');
         setTimeout(stageAClear, 650);
       } else {
         setCatA('happy', '喵呜！抓到「' + err.wrong + '」，应该写 <b>' + err.right + '</b> 喵！');
@@ -2098,7 +2430,7 @@
     const btn = $('btnHint');
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = '<span>💡 本关提示已用</span><span class="demo-tag">线上 = 看视频</span>';
+      btn.innerHTML = '<span>💡 本关提示已用</span><span class="tip-tag">本关已用</span>';
     }
     const cell = document.querySelector('.poem-char[data-key="' + err.r + '-' + err.c + '"]');
     if (cell) cell.classList.add('hint');
@@ -2112,7 +2444,7 @@
     const remain = p.errors.filter((e) => !a.found[e.r + '-' + e.c]).length;
     const title = reason === 'time' ? '时 间 到 啦' : '小 鱼 干 掉 光 了';
     const sub = reason === 'time'
-      ? '还差 ' + remain + ' 个错字没找到。' + A_TIME + ' 秒比想象中紧吧喵？'
+      ? '还差 ' + remain + ' 个错字没找到。' + (a.timeMax || A_TIME) + ' 秒比想象中紧吧喵？'
       : '还差 ' + remain + ' 个错字没找到。点错太多啦，看清楚再出手喵。';
     setCatA('worried', reason === 'time' ? '时间到啦喵…还差 ' + remain + ' 个字没找到' : '呜…小鱼干掉光了，还差 ' + remain + ' 个字没找到');
     XJ.overlay.open('' +
@@ -2125,7 +2457,7 @@
         '<div class="stat"><b>' + Math.max(0, Math.ceil(a.timeLeft)) + '</b><span>剩余秒数</span></div>' +
       '</div>' +
       '<div class="acts">' +
-        '<button class="btn primary block" id="ovRevive" type="button">📺 看视频复活：+1 条小鱼干 +10 秒 <span class="demo-tag">原型直接可用</span></button>' +
+        '<button class="btn primary block" id="ovRevive" type="button">📺 看视频复活：+1 条小鱼干 +10 秒</button>' +
         '<div class="row2">' +
           '<button class="btn ghost sm" id="ovAgain" type="button">🔄 重开第一关</button>' +
           '<button class="btn ghost sm" id="ovHomeAA" type="button">回首页</button>' +
@@ -2141,7 +2473,7 @@
       renderAHud();
       U.sfx.tap();
       setCatA('idle', '又有力气啦喵！再找找看～');
-      U.toast('复活成功：+1 条小鱼干 +10 秒（线上这里播激励视频）', 1500);
+      U.toast('复活成功：+1 条小鱼干 +10 秒！', 1500);
     };
     $('ovAgain').onclick = function () { U.sfx.tap(); startStageA(); };
     $('ovHomeAA').onclick = function () { U.sfx.tap(); leavePlay(); };
@@ -2157,7 +2489,7 @@
       '<h2>第一关 · 找错字过关！</h2>' +
       '<div class="sub">《' + U.esc(p.title) + '》' + p.errors.length + ' 个错字都改好啦 · 用时 ' + a.timeUsed + ' 秒 · 点错 ' + a.wrongTaps + ' 次</div>' +
       '<div class="stats">' +
-        '<div class="stat"><b>+' + a.score + '</b><span>第一关墨点</span></div>' +
+        '<div class="stat"><b>+' + inkForRaw(a.score) + '</b><span>第一关墨点</span></div>' +
         '<div class="stat"><b>' + a.timeUsed + ' 秒</b><span>用时</span></div>' +
         '<div class="stat"><b>' + a.wrongTaps + '</b><span>点错</span></div>' +
       '</div>' +
@@ -2232,9 +2564,13 @@
         '<div class="cat-box" id="catB"></div>' +
         '<div class="cat-bubble" id="bubbleB"></div>' +
       '</div>' +
+      '<div class="tut-card inline hidden" id="tutB">' +
+        '<div class="tut-head"><span class="tut-step">新手引导 · 第 2 步 / 共 3 步 · 接一联</span><button class="tut-skip" id="tutBSkip" type="button">跳过引导</button></div>' +
+        '<div class="tut-body" id="tutBBody"></div>' +
+      '</div>' +
       '<div class="rule-card">' +
         '<div class="rule-line"><span class="badge u">上</span> 上句牌 ＋ <span class="badge l">下</span> 它的下句牌 → 进诗笈自动接上消失</div>' +
-        '<div class="rule-sub">带 <b>✦</b> 金边的是《' + U.esc(p.title) + '》的牌，先收齐它！配对 +100 墨点 · 连击加分</div>' +
+        '<div class="rule-sub">带 <b>✦</b> 金边的是《' + U.esc(p.title) + '》的牌，先收齐它！配对 +' + inkForRaw(100) + ' 墨点起 · 连击加分</div>' +
       '</div>' +
       '<div class="pile-wrap"><div class="pile-board" id="bBoard"></div></div>' +
       '<div class="tray">' +
@@ -2251,17 +2587,62 @@
         '<div class="reward-stars" id="bStars">☆☆</div>' +
       '</div>' +
       '<div class="b-acts">' +
-        '<button class="btn ghost sm" id="btnBHint" type="button">🐾 猫爪接一联 <span class="demo-tag">本关 1 次</span></button>' +
-        '<button class="btn ghost sm" id="btnBUndo" type="button">🐟 鱼干撤回 <span class="demo-tag">本关 1 次</span></button>' +
+        '<button class="btn ghost sm" id="btnBHint" type="button">🐾 猫爪接一联 <span class="tip-tag">本关 1 次</span></button>' +
+        '<button class="btn ghost sm" id="btnBUndo" type="button">🐟 鱼干撤回 <span class="tip-tag">本关 1 次</span></button>' +
       '</div>' +
       '<button class="linkbtn stage-link" id="btnBRestart" type="button">🔄 重新开始这一关</button>';
     $('catB').innerHTML = XJ.catFace('idle');
     $('btnBHint').addEventListener('click', function () { U.sfx.tap(); useBHint(); });
     $('btnBUndo').addEventListener('click', useBUndo);
     $('btnBRestart').addEventListener('click', function () { U.sfx.tap(); startLevel(play.idx); });
+    const tbs = $('tutBSkip');
+    if (tbs) tbs.addEventListener('click', function () { U.sfx.tap(); skipTutorial(); });
     const sc = $('screen'); if (sc) sc.scrollTop = 0;
     renderB();
-    setCatB('idle', '把《' + U.esc(p.title) + '》的上下句接起来，收齐 ' + play.b.targetPairs + ' 联就过关喵！');
+    const showTutB = tutActive() && play.idx === 0 && !save.tut.b;
+    setCatB('idle', showTutB
+      ? '跟着金框提示试一次：先点金框里的「上」句牌，再点它的「下」句牌，就会进诗笈消失啦！'
+      : '把《' + U.esc(p.title) + '》的上下句接起来，收齐 ' + play.b.targetPairs + ' 联就过关喵！');
+  }
+
+  function tutPairTops() {
+    const b = play && play.b;
+    if (!b) return null;
+    const tops = [];
+    b.stacks.forEach(function (st, si) { if (st.length) tops.push({ c: st[st.length - 1], si: si }); });
+    const byPid = {};
+    tops.forEach(function (t) { (byPid[t.c.pid] = byPid[t.c.pid] || []).push(t); });
+    const pids = Object.keys(byPid).map(Number).filter(function (p) { return byPid[p].length === 2; });
+    if (!pids.length) return null;
+    const targetPid = pids.find(function (p) { return b.pairs[p] && b.pairs[p].target; });
+    const pid = targetPid != null ? targetPid : pids[0];
+    return byPid[pid];
+  }
+
+  function markTutB() {
+    if (play && play.idx === 0 && tutActive() && !save.tut.b) { save.tut.b = true; persist(); }
+  }
+
+  function updateTutB() {
+    const box = $('tutB');
+    if (!box) return;
+    const show = !!(play && play.stage === 'B' && tutActive() && play.idx === 0 && !save.tut.b);
+    document.querySelectorAll('.pcard.tut-hi').forEach(function (el) { el.classList.remove('tut-hi'); });
+    if (!show) { box.classList.add('hidden'); return; }
+    const pair = tutPairTops();
+    box.classList.remove('hidden');
+    const body = $('tutBBody');
+    if (body) body.innerHTML = pair
+      ? '<span class="tut-num">2</span> 接一联：金框里的两张是一对——先点 <b>「上」句牌</b>，再点它的 <b>「下」句牌</b>，就会手拉手进诗笈消失啦！' +
+        '<div class="tut-sub">带 <b>✦</b> 金边的是这首诗的牌，先收齐本诗的目标联喵～</div>'
+      : '<span class="tut-num">2</span> 接一联：先点一张牌放进诗笈，再找它的「上句 + 下句」配成一对就能消掉～' +
+        '<div class="tut-sub">带 <b>✦</b> 金边的是这首诗的牌，先收齐本诗的目标联喵～</div>';
+    if (pair) {
+      pair.forEach(function (it) {
+        const el = document.querySelector('.pstack[data-si="' + it.si + '"] .pcard.top');
+        if (el) el.classList.add('tut-hi');
+      });
+    }
   }
 
   function renderB() {
@@ -2271,12 +2652,13 @@
     renderBTray();
     $('bTime').textContent = Math.floor(b.elapsedMs / 1000);
     $('bDone').textContent = b.clearedTarget;
-    $('bScore').textContent = b.score;
+    $('bScore').textContent = inkForRaw(b.score);
     $('bCombo').textContent = b.combo ? '🐾 连击 ×' + b.combo : '🐾 配对连击';
     $('bCombo').classList.toggle('hot', b.combo >= 2);
     $('bStars').textContent = '★'.repeat(b.clearedTarget) + '☆'.repeat(Math.max(0, play.b.targetPairs - b.clearedTarget));
     const undo = $('btnBUndo');
     if (undo && !b.undoUsed) undo.disabled = b.tray.length === 0 || !b.running;
+    updateTutB();
   }
 
   function renderBBoard() {
@@ -2371,16 +2753,19 @@
         b.tray = b.tray.filter(function (c) { return c !== up && c !== low; });
         const pr = b.pairs[up.pid];
         b.cleared++;
+        markTutB();
         if (pr.target) b.clearedTarget++; else b.clearedOther++;
         b.combo = b.tray.length === 0 ? b.combo + 1 : 1;
         b.maxCombo = Math.max(b.maxCombo, b.combo);
         const points = 100 + Math.min(Math.max(0, b.combo - 1), 4) * 25;
+        const scoreBefore = b.score;
         b.score += points;
+        const inkDelta = inkForRaw(b.score) - inkForRaw(scoreBefore);
         U.sfx.ok(Math.min(5, b.combo)); U.sfx.meow('ok'); U.vibrate(12);
         if (pr.target) {
-          setCatB('cheer', '接上啦！《' + U.esc(play.poem.title) + '》已收 <b>' + b.clearedTarget + '/' + play.b.targetPairs + '</b> 联 · +' + points + ' 墨点 · 连击 ×' + b.combo + '！');
+          setCatB('cheer', '接上啦！《' + U.esc(play.poem.title) + '》已收 <b>' + b.clearedTarget + '/' + play.b.targetPairs + '</b> 联 · +' + inkDelta + ' 墨点 · 连击 ×' + b.combo + '！');
         } else {
-          setCatB('cheer', '这是《' + U.esc(POEMS[pr.poemIdx].title) + '》的句子，也接上啦！+' + points + ' 墨点 · 连击 ×' + b.combo);
+          setCatB('cheer', '这是《' + U.esc(POEMS[pr.poemIdx].title) + '》的句子，也接上啦！+' + inkDelta + ' 墨点 · 连击 ×' + b.combo);
         }
         renderB();
         if (b.clearedTarget >= play.b.targetPairs) {
@@ -2417,7 +2802,7 @@
     const hint = $('btnBHint');
     if (hint) {
       hint.disabled = true;
-      hint.innerHTML = '🐾 猫爪帮忙已用 <span class="demo-tag">线上 = 看视频</span>';
+      hint.innerHTML = '🐾 猫爪帮忙已用 <span class="tip-tag">本关已用</span>';
     }
     const pair = byPid[pid];
     pair.forEach(function (it) {
@@ -2427,15 +2812,18 @@
     });
     const pr = b.pairs[pid];
     b.cleared++;
+    markTutB();
     if (pr.target) b.clearedTarget++; else b.clearedOther++;
     b.combo = b.tray.length === 0 ? b.combo + 1 : 1;
     b.maxCombo = Math.max(b.maxCombo, b.combo);
     const points = 100 + Math.min(Math.max(0, b.combo - 1), 4) * 25;
+    const scoreBefore = b.score;
     b.score += points;
+    const inkDelta = inkForRaw(b.score) - inkForRaw(scoreBefore);
     U.sfx.ok(Math.min(5, b.combo)); U.sfx.meow('ok');
     setCatB('cheer', pr.target
-      ? '猫爪帮你接上《' + U.esc(play.poem.title) + '》的一联！已收 <b>' + b.clearedTarget + '/' + play.b.targetPairs + '</b> 联 · +' + points + ' 墨点'
-      : '猫爪帮你接上《' + U.esc(POEMS[pr.poemIdx].title) + '》的一联！+' + points + ' 墨点');
+      ? '猫爪帮你接上《' + U.esc(play.poem.title) + '》的一联！已收 <b>' + b.clearedTarget + '/' + play.b.targetPairs + '</b> 联 · +' + inkDelta + ' 墨点'
+      : '猫爪帮你接上《' + U.esc(POEMS[pr.poemIdx].title) + '》的一联！+' + inkDelta + ' 墨点');
     renderB();
     if (b.clearedTarget >= play.b.targetPairs) {
       b.running = false;
@@ -2456,7 +2844,7 @@
     const undo = $('btnBUndo');
     if (undo) {
       undo.disabled = true;
-      undo.innerHTML = '🐟 鱼干已用 <span class="demo-tag">本关限 1 次</span>';
+      undo.innerHTML = '🐟 鱼干已用 <span class="tip-tag">本关限 1 次</span>';
     }
     U.sfx.tap(); U.sfx.meow('ok');
     setCatB('happy', '鱼干奖励来啦！刚才那张已经放回去了，诗笈腾出一格喵～');
@@ -2479,7 +2867,7 @@
         '<div class="stat"><b>' + Math.floor(b.elapsedMs / 1000) + '</b><span>已用秒数</span></div>' +
       '</div>' +
       '<div class="acts">' +
-        '<button class="btn primary block" id="ovBClear" type="button">📺 看视频：把诗笈里的牌放回牌堆，接着接 <span class="demo-tag">原型直接可用</span></button>' +
+        '<button class="btn primary block" id="ovBClear" type="button">📺 看视频：把诗笈里的牌放回牌堆，接着接</button>' +
         '<div class="row2">' +
           '<button class="btn ghost sm" id="ovBAgain" type="button">🔄 重新接诗</button>' +
           '<button class="btn ghost sm" id="ovHomeBF" type="button">回首页</button>' +
@@ -2498,7 +2886,7 @@
       renderB();
       U.sfx.tap();
       setCatB('idle', '诗笈清空啦！牌放回牌堆顶了，重新挑喵～');
-      U.toast('诗笈里的牌已放回牌堆顶（线上这里播激励视频）', 1400);
+      U.toast('诗笈里的牌已放回牌堆顶，接着接喵～', 1400);
     };
     $('ovBAgain').onclick = function () { U.sfx.tap(); startStageB(); };
     $('ovHomeBF').onclick = function () { U.sfx.tap(); leavePlay(); };
@@ -2532,7 +2920,7 @@
     const bLoose = b.hintUsed || b.undoUsed || b.failed;
     if (aLoose || bLoose) stars = 2;
     if (aLoose && bLoose) stars = 1;
-    const inkGain = a.score + b.score + 100;
+    const inkGain = inkForRaw(a.score + b.score + 100);
     const firstClear = !isDone(play.idx);
     const prev = save.poems[p.id] || {};
     const beforeOutfits = unlockedOutfitIds();
@@ -2555,11 +2943,26 @@
       if (!save.pets[id]) save.pets[id] = { hearts: 0, rewarded: false };
     });
     save.ink += petGift;
+    const newMilestones = syncMilestones();
+    const tutDoneNow = tutActive() && play.idx === 0;
+    if (tutDoneNow) { save.tut.home = true; save.tut.a = true; save.tut.b = true; save.tut.done = true; }
     persist();
 
     let unlockHtml = '<div class="unlock-line">' + (firstClear
       ? '🏠 小窝解锁：<b>' + p.decor + ' ' + U.esc(p.decorName) + '</b> <span class="new-tag">NEW</span>'
       : '🏠 小窝装饰 <b>' + p.decor + ' ' + U.esc(p.decorName) + '</b> 已收集 · 再赚墨点 +' + inkGain) + '</div>';
+    if (newMilestones.small.length) {
+      unlockHtml += '<div class="unlock-line mile">🎖️ 里程碑奖励：<b>限定诗签相框贴纸 ×' + newMilestones.small.length + '</b>（' + newMilestones.small.map(function (n) { return '第 ' + n + ' 首'; }).join('、') + '）<span class="new-tag">去小屋看看</span></div>';
+    }
+    if (newMilestones.big.length) {
+      unlockHtml += '<div class="unlock-line mile big">🏮 里程碑大摆件：' + newMilestones.big.map(function (at) {
+        const m = MILESTONE_BIG_BY_AT[at];
+        return '<b>' + U.esc(m ? m.name : ('第 ' + at + ' 首')) + '</b>';
+      }).join('、') + ' <span class="new-tag">NEW</span></div>';
+    }
+    if (tutDoneNow) {
+      unlockHtml += '<div class="unlock-line tut">🎓 新手引导完成：<b>点错字 → 接一联 → 领诗签</b>，后面的诗也这样玩喵！</div>';
+    }
     if (newOutfits.length) {
       unlockHtml += '<div class="unlock-line dress">🎀 山海衣橱解锁新装扮：' + newOutfits.map(function (id) {
         const o = OUTFIT_BY_ID[id];
@@ -2649,7 +3052,8 @@
     });
   });
 
-  /* ---------- 调试钩子（仅原型自测用） ---------- */
+  /* ---------- 调试钩子（自测用） ---------- */
+  XJ.ensureP3D = ensureP3D;
   XJ.appDebug = function () {
     return {
       screen: play ? 'play' : tab,
@@ -2662,9 +3066,13 @@
       currentPet: currentPetId(),
       petOutfits: JSON.parse(JSON.stringify(save.petOutfits || {})),
       wornOutfit: petOutfitId(currentPetId()),
-      p3dOk: P3D_OK,
+      p3dOk: p3dOk(),
+      p3dState: p3dLoadState,
       stage3d: stage3d ? stage3d.debug() : null,
+      tut: JSON.parse(JSON.stringify(save.tut || defaultTut())),
       pets: JSON.parse(JSON.stringify(save.pets)),
+      skins: JSON.parse(JSON.stringify(save.skins || defaultSkins())),
+      milestones: JSON.parse(JSON.stringify(save.milestones || defaultMilestones())),
       furni: save.furni.slice(),
       roomCustom: !!(save.room && save.room.custom),
       roomLayout: JSON.parse(JSON.stringify((save.room && save.room.layout) || {})),
@@ -2679,16 +3087,16 @@
       playIdx: play ? play.idx : null,
       poem: play ? { title: play.poem.title, lines: play.poem.lines, errors: play.poem.errors.map(function (e) { return { r: e.r, c: e.c, wrong: e.wrong, right: e.right }; }) } : null,
       a: (play && play.stage === 'A') ? {
-        hearts: play.a.hearts, timeLeft: play.a.timeLeft, found: JSON.parse(JSON.stringify(play.a.found)),
+        hearts: play.a.hearts, timeLeft: play.a.timeLeft, timeMax: play.a.timeMax, found: JSON.parse(JSON.stringify(play.a.found)),
         foundCount: play.a.foundCount, wrongTaps: play.a.wrongTaps, hintUsed: play.a.hintUsed,
-        revived: play.a.revived, running: play.a.running, score: play.a.score, timeUsed: play.a.timeUsed
+        revived: play.a.revived, running: play.a.running, score: play.a.score, scoreInk: inkForRaw(play.a.score), timeUsed: play.a.timeUsed
       } : null,
       b: (play && play.b) ? {
         stacks: play.b.stacks.map(function (s) { return s.map(function (c) { return { pid: c.pid, role: c.role, line: c.line, target: c.target, poemIdx: c.poemIdx }; }); }),
         pairs: play.b.pairs.map(function (pr) { return { pid: pr.pid, poemIdx: pr.poemIdx, target: pr.target }; }),
         tray: play.b.tray.map(function (c) { return { pid: c.pid, role: c.role, line: c.line, target: c.target, si: c.si }; }),
         targetPairs: play.b.targetPairs, clearedTarget: play.b.clearedTarget, clearedOther: play.b.clearedOther, cleared: play.b.cleared,
-        score: play.b.score, combo: play.b.combo, maxCombo: play.b.maxCombo, hintUsed: play.b.hintUsed,
+        score: play.b.score, scoreInk: inkForRaw(play.b.score), combo: play.b.combo, maxCombo: play.b.maxCombo, hintUsed: play.b.hintUsed,
         undoUsed: play.b.undoUsed, failed: play.b.failed, running: play.b.running, busy: play.b.busy,
         elapsedMs: play.b.elapsedMs, maxTray: play.b.maxTray
       } : null

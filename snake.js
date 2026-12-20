@@ -164,6 +164,23 @@
       return n;
     } catch (e) { return 0; }
   }
+  // P1-5：赚到墨点实时增量入账（拿到一点存一点），中途暂停/返回/关页都不丢、也不会重复入账
+  function gainInk(n) {
+    if (!n || n <= 0) return;
+    S.ink += n;
+    const got = bankInk(n);
+    if (got > 0) S.bankedAmt = (S.bankedAmt || 0) + got;
+  }
+  function bankRestOfRun() {
+    if (S.banked) return S.bankedAmt || 0;
+    const rest = Math.max(0, S.ink - (S.bankedAmt || 0));
+    if (rest > 0) {
+      const got = bankInk(rest);
+      if (got > 0) S.bankedAmt = (S.bankedAmt || 0) + got;
+    }
+    S.banked = true;
+    return S.bankedAmt || 0;
+  }
 
   /* ---------- DOM ---------- */
   const phone = $('phone');
@@ -439,7 +456,7 @@
       if (dist2(h.x, h.y, d.x, d.y) < rr * rr) {
         s.len = Math.min(950, s.len + d.val);
         if (s.isPlayer) {
-          S.ink += d.ink;
+          gainInk(d.ink);
           spark(d.x, d.y, d.color, d.big ? 5 : 2);
           if (d.big) addFloat(d.x, d.y - 10, '+' + d.ink, '#b8862a', 12);
         }
@@ -453,7 +470,7 @@
       const rr = HEAD_R * 0.95 + o.r + 3;
       if (dist2(h.x, h.y, o.x, o.y) < rr * rr) {
         s.len = Math.min(950, s.len + o.val);
-        if (s.isPlayer) { S.ink += (o.ink || 1); spark(o.x, o.y, o.color || '#ffd166', 3); }
+        if (s.isPlayer) { gainInk(o.ink || 1); spark(o.x, o.y, o.color || '#ffd166', 3); }
         S.orbs.splice(i, 1);
       }
     }
@@ -480,7 +497,7 @@
     const tx = S.target.x, ty = S.target.y;
     S.charIdx++; S.charsDone++;
     P.len = Math.min(950, P.len + 22);
-    S.ink += 30;
+    gainInk(30);
     burst(tx, ty, '#ffd166', 12, 120);
     burst(tx, ty, '#ff9db8', 6, 80);
     addFloat(tx, ty - 18, '+' + ch, '#b8581a', 19);
@@ -489,14 +506,14 @@
     if (p.lineEnds.indexOf(S.charIdx) >= 0) {
       const li = p.lineEnds.indexOf(S.charIdx);
       S.linesDone++;
-      S.ink += 20;
+      gainInk(20);
       addFloat(P.x, P.y - 32, '「' + p.lines[li] + '」收齐 +20', '#1f9389', 15);
       sfx.ok(4);
     }
     if (S.charIdx >= p.chars.length) {
       S.poemsDone++;
       P.len = Math.min(950, P.len + 45);
-      S.ink += 100;
+      gainInk(100);
       burst(P.x, P.y, '#ffd166', 16, 150); burst(P.x, P.y, '#ff9db8', 10, 110);
       addFloat(P.x, P.y - 64, '全诗达成！', '#c23b6a', 21);
       const nextP = POEMS[(S.poemIdx + 1) % POEMS.length];
@@ -557,7 +574,7 @@
     A.respawnAt = S.t + rnd(3.0, 4.4);
     if (killer && killer.isPlayer) {
       S.kills++;
-      S.ink += 60;
+      gainInk(60);
       S.shake = Math.max(S.shake, 7);
       addFloat(A.x, A.y - 20, '围杀 +60', '#c23b6a', 18);
       showBanner('🎉 围住了「' + A.name + '」！', '+60 墨点 · 它爆成一地光点，快去捡！', 'kill', 1700);
@@ -1281,13 +1298,7 @@
     sfx.ok(4); sfx.meow('ok');
   }
 
-  function endRun(reason) {
-    if (S.ended) return;
-    S.ended = true; S.running = false; S.over = true; S.paused = false;
-    // 入账：本局墨点存进主游戏
-    let banked = 0;
-    if (!S.banked) { banked = bankInk(S.ink); S.banked = true; S.bankedAmt = banked; }
-    // 纪录
+  function saveRunRecord() {
     const prevBest = S.mode === 'timed' ? snakeSave.timedBest : snakeSave.best;
     const newRecord = S.ink > prevBest;
     if (S.mode === 'timed') snakeSave.timedBest = Math.max(snakeSave.timedBest, S.ink);
@@ -1296,6 +1307,32 @@
     snakeSave.runs = (snakeSave.runs || 0) + 1;
     snakeSave.poemsTotal = (snakeSave.poemsTotal || 0) + S.poemsDone;
     saveSnakeSave();
+    return newRecord;
+  }
+
+  // 暂停 / 返回时静默结算：补存余额 + 记纪录（不弹结算层）
+  function settleRunQuiet() {
+    if (S.ended) return;
+    if (!(S.elapsed > 0.2 || S.ink > 0)) return;
+    S.ended = true; S.running = false; S.over = true; S.paused = false;
+    bankRestOfRun();
+    saveRunRecord();
+  }
+
+  function quitToHome(e) {
+    if (e) e.preventDefault();
+    sfx.tap();
+    settleRunQuiet();
+    window.location.href = 'https://rg8mv8vvny-hub.github.io/miaoxingren-beigushi/';
+  }
+
+  function endRun(reason) {
+    if (S.ended) return;
+    S.ended = true; S.running = false; S.over = true; S.paused = false;
+    // 入账：本局墨点存进主游戏（大部分已实时入账，这里只补齐差额，绝不重复）
+    const banked = bankRestOfRun();
+    // 纪录
+    const newRecord = saveRunRecord();
     // 填结算
     const p = curPoem();
     $('resEmoji').textContent = newRecord ? '🏆' : (reason === 'time' ? '⏱' : (S.kills > 0 ? '🐍' : '🎉'));
@@ -1329,7 +1366,8 @@
     if (!S.running || S.over || S.ended) return;
     S.paused = !S.paused;
     if (S.paused) {
-      $('pauseSub').innerHTML = '现在背到 <b>《' + curPoem().title + '》</b> 第 ' + (S.charIdx + 1) + ' 个字，小书童们会等你回来。';
+      $('pauseSub').innerHTML = '现在背到 <b>《' + curPoem().title + '》</b> 第 ' + (S.charIdx + 1) + ' 个字。' +
+        (S.ink > 0 ? '<br>本局已赚的 <b>' + S.ink + '</b> 墨点已经存进小屋，先走也不会丢喵～' : '<br>小书童们会等你回来。');
       showOverlay(ovPause);
       S.input.boost = false; elBoost.classList.remove('on');
       endJoy();
@@ -1416,6 +1454,11 @@
   $('btnTimed').addEventListener('click', function () { sfx.tap(); startRun('timed'); });
   $('btnPause').addEventListener('click', function () { sfx.tap(); togglePause(); });
   $('btnResume').addEventListener('click', function () { sfx.tap(); togglePause(); });
+  // 返回首页：先静默结算（补存余额 + 记纪录）再跳转；墨点实时入账不会丢、不重复
+  ['btnBack', 'btnPauseQuit', 'btnStartQuit'].forEach(function (id) {
+    const el = $(id);
+    if (el) el.addEventListener('click', quitToHome);
+  });
   $('btnRestart').addEventListener('click', function () { sfx.tap(); startRun(S.mode); });
   $('btnRevive').addEventListener('click', function () { sfx.tap(); revive(); });
   $('btnGiveUp').addEventListener('click', function () { sfx.tap(); ovRevive.classList.add('hidden'); S.over = true; S.running = false; endRun('dead'); });
@@ -1426,7 +1469,7 @@
   });
 
   /* =========================================================
-     调试钩子（原型自测用）
+     调试钩子（自测用）
      ========================================================= */
   window.SNAKE = {
     debug: function () {

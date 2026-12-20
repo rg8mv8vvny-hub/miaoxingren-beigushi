@@ -84,7 +84,7 @@
 .a-acts { display: flex; gap: 8px; margin-top: 12px; flex: 0 0 auto; }
 .a-acts .btn { flex: 1; }
 .a-acts .btn.ghost { flex-direction: column; gap: 2px; padding: 8px 8px 9px; }
-.a-acts .btn.ghost .demo-tag { margin-left: 0; }
+.a-acts .btn.ghost .tip-tag { margin-left: 0; }
 .a-notes-line { margin-top: 8px; text-align: center; font-family: var(--ui); font-weight: 700; font-size: 11.5px; color: var(--ink-3); letter-spacing: .1px; line-height: 1.65; flex: 0 0 auto; }
 
 /* 诗笺卡（A/B 结算共用） */
@@ -170,6 +170,6 @@
 .b-acts { display: flex; gap: 8px; margin-top: 10px; flex: 0 0 auto; }
 .b-acts .btn { flex: 1; }
 .b-acts .btn.ghost { flex-direction: column; gap: 2px; padding: 8px 6px 9px; }
-.b-acts .btn.ghost .demo-tag { margin-left: 0; }
+.b-acts .btn.ghost .tip-tag { margin-left: 0; }
 .b-acts-secondary { margin-top: 6px; }
 .b-foot { margin-top: auto; padding-top: 8px; text-align: center; font-family: var(--ui); font-weight: 700; font-size: 10.5px; color: rgba(194, 163, 174, .95); letter-spacing: .4px; }
