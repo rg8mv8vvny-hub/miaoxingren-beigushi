@@ -3136,4 +3136,9 @@
   /* ---------- 启动 ---------- */
   tab = 'home';
   renderTab();
+  // 首屏渲染完成约 3 秒后（仍停在首页、没在闯关时）空闲预热 3D 资源：
+  // 首屏请求依旧不含 3D 文件；用户看完首页再点「萌宠 / 装扮」，3D 乐园基本已经就绪
+  setTimeout(function () {
+    if (p3dLoadState === 'idle' && !play && tab === 'home') ensureP3D();
+  }, 3000);
 })();
