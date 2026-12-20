@@ -333,7 +333,7 @@
 .snake-entry .se-ic { width: 44px; height: 44px; flex: 0 0 auto; border-radius: 15px; background: linear-gradient(180deg, #fff7dc, #ffe3b8); border: 2px solid #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; line-height: 1; box-shadow: 0 3px 0 #ffd28a; }
 .snake-entry .se-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .snake-entry .se-main b { font-family: var(--kawaii); font-weight: 400; font-size: 18px; letter-spacing: 1px; color: #d94b7c; text-shadow: 0 1.5px 0 #fff; line-height: 1.3; }
-.snake-entry .se-main em { font-style: normal; font-family: var(--kawaii); font-size: 10px; color: #fff; background: linear-gradient(180deg, #ffa6c0, #ff6f9a); border-radius: 8px; padding: 1px 6px; margin-left: 3px; vertical-align: 2px; letter-spacing: .5px; box-shadow: 0 2px 0 #d94b7c; display: inline-block; line-height: 1.5; }
+.snake-entry .se-main em { font-style: normal; font-family: var(--kawaii); font-size: 10px; color: #fff; background: linear-gradient(180deg, #ffa6c0, #ff6f9a); border-radius: 8px; padding: 1px 6px; margin-left: 3px; vertical-align: 2px; letter-spacing: .5px; box-shadow: 0 2px 0 #d94b7c; display: inline-block; line-height: 1.5; text-shadow: none; }
 .snake-entry .se-main small { font-family: var(--ui); font-weight: 700; font-size: 10.5px; color: #a8627a; line-height: 1.45; }
 .snake-entry .se-go { flex: 0 0 auto; font-family: var(--kawaii); font-size: 12.5px; color: #fff; background: linear-gradient(180deg, #ffa6c0, #ff6f9a); border-radius: 14px; padding: 5px 10px; box-shadow: 0 2.5px 0 #d94b7c; white-space: nowrap; line-height: 1.3; }
 
@@ -364,10 +364,16 @@
 .pc-nm { white-space: nowrap; }
 .pc-dot { position: absolute; right: -5px; top: -7px; max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--ui); font-weight: 800; font-size: 8.5px; color: #fff; background: linear-gradient(180deg, #4fb8ad, #2f8f89); border-radius: 8px; padding: 1px 5px; line-height: 1.45; box-shadow: 0 2px 0 #1f8670; }
 
-/* 萌宠页 3D 舞台 */
-.pet-park.p3d-park { height: 300px; }
+/* 萌宠页 3D 舞台（2026-12-20：改成多只萌宠同台的 3D 乐园） */
+.pet-park.p3d-park { height: 332px; }
 .pet-park.p3d-park .pp-sun, .pet-park.p3d-park .pp-cloud { z-index: 2; pointer-events: none; }
 .pet-park.p3d-park .p3d-hint { color: #a8627a; background: rgba(255, 255, 255, .84); }
+/* 3D 脚本加载中的占位（不再先闪一排平面萌宠） */
+.pet-park.pet-park-loading { display: flex; align-items: center; justify-content: center; }
+.p3d-loading-card { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 20px; border-radius: 20px; background: rgba(255, 255, 255, .86); border: 2px dashed #ffc9da; box-shadow: 0 6px 0 rgba(255, 211, 224, .7); font-family: var(--ui); color: #a8627a; }
+.p3d-loading-card .plc-paw { font-size: 28px; line-height: 1.1; animation: catBounce 1.2s ease-in-out infinite; }
+.p3d-loading-card b { font-family: var(--kawaii); font-weight: 400; font-size: 15px; letter-spacing: .5px; }
+.p3d-loading-card small { font-weight: 700; font-size: 10.5px; color: #c08a9c; }
 .pet-now { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; padding: 7px 9px; background: #fff; border: 2.5px solid #c9efdd; border-radius: 18px; box-shadow: 0 4px 0 #c9efdd; flex: 0 0 auto; }
 .pn-av { width: 38px; height: 38px; flex: 0 0 auto; border-radius: 13px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #fff6f0; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(160, 100, 120, .18); font-size: 26px; line-height: 1; }
 .pn-av img.pn-img { width: 100%; height: 100%; object-fit: cover; display: block; }
