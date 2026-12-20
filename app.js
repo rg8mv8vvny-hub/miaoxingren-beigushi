@@ -1090,6 +1090,10 @@
     disposeStage();
     const screen = $('screen');
     screen.className = 'screen tab-' + tab;
+    // P0-2 按需加载：首次进入「装扮 / 萌宠」才加载 three + 3D 贴图 + pets3d（加载完自动重绘；失败退回平面）
+    // 先把状态置为 loading，这样萌宠页首帧直接显示「3D 加载中」占位，不会先闪一排平面萌宠
+    const needP3D = (tab === 'dress' || tab === 'pets') && p3dLoadState === 'idle';
+    if (needP3D) p3dLoadState = 'loading';
     if (tab === 'home') screen.innerHTML = homeHtml();
     else if (tab === 'book') screen.innerHTML = bookHtml();
     else if (tab === 'dress') screen.innerHTML = dressHtml();
@@ -1103,8 +1107,7 @@
     else if (tab === 'pets') bindPets();
     else bindRoom();
     screen.scrollTop = 0;
-    // P0-2 按需加载：首次进入「装扮 / 萌宠」才加载 three + 3D 贴图 + pets3d（加载完自动重绘；失败退回平面）
-    if ((tab === 'dress' || tab === 'pets') && p3dLoadState === 'idle') {
+    if (needP3D) {
       const wantTab = tab;
       ensureP3D().then(function (ok) {
         if (tab === wantTab && !play) {
@@ -1342,9 +1345,8 @@
     }
     p3dLoadState = 'loading';
     const srcs = ['vendor/three.min.js', 'pets3d_tex.js', 'pets3d.js'];
-    p3dLoadPromise = srcs.reduce(function (pr, src) {
-      return pr.then(function () { return loadScriptOnce(src); });
-    }, Promise.resolve()).then(function () {
+    // async=false 的动态 script 会并行下载、按插入顺序执行：three → 贴图 → pets3d，比串行等快点一倍
+    p3dLoadPromise = Promise.all(srcs.map(function (src) { return loadScriptOnce(src); })).then(function () {
       p3dOkNow = !!(window.XJ && XJ.pet3d && XJ.pet3d.ok);
       p3dLoadState = 'done';
       return p3dOkNow;
@@ -1621,17 +1623,22 @@
           return '<span class="pp-pet" data-id="' + pt.id + '" style="animation-delay:' + (i * 0.15).toFixed(2) + 's" title="' + U.esc(pt.name) + '">' + petIconHtml(pt, 'pp-img') + '</span>';
         }).join('')
       : '<span class="pp-empty">收齐第 1 首诗，迎来第一只萌宠伙伴！</span>';
+    const parkSky = '<span class="pp-sun">☀️</span><span class="pp-cloud c1">☁️</span><span class="pp-cloud c2">☁️</span>';
     const park = p3dOk()
       ? '<div class="pet-park p3d-park" id="petPark">' +
-          '<span class="pp-sun">☀️</span><span class="pp-cloud c1">☁️</span><span class="pp-cloud c2">☁️</span>' +
+          parkSky +
           '<div class="p3d-host" id="pet3dHost"></div>' +
-          '<div class="p3d-hint">👆 拖动转圈 · 点一下打招呼</div>' +
+          '<div class="p3d-hint">👆 左右拖动转一圈 · 点任意萌宠上台打招呼</div>' +
         '</div>'
-      : '<div class="pet-park">' +
-          '<span class="pp-sun">☀️</span><span class="pp-cloud c1">☁️</span><span class="pp-cloud c2">☁️</span>' +
-          '<div class="pp-row">' + parkPets + '</div>' +
-          (p3dLoading() ? '<div class="p3d-loading" id="p3dLoadingPets">✨ 3D 萌宠加载中…</div>' : '') +
-        '</div>';
+      : p3dLoading()
+        ? '<div class="pet-park pet-park-loading" id="petPark">' +
+            parkSky +
+            '<div class="p3d-loading-card" id="p3dLoadingPets"><span class="plc-paw">🐾</span><b>3D 萌宠乐园加载中…</b><small>马上带毛茸茸们上台和你见面</small></div>' +
+          '</div>'
+        : '<div class="pet-park">' +
+            parkSky +
+            '<div class="pp-row">' + parkPets + '</div>' +
+          '</div>';
     const shjCount = PETS.filter(function (p) { return p.kind === 'shj' && petUnlocked(p); }).length;
     const shjTotal = PETS.filter(function (p) { return p.kind === 'shj'; }).length;
     return '' +
@@ -1644,7 +1651,7 @@
       (say ? '<div class="pet-say">' + U.esc(say) + '</div>' : '') +
       '<div class="page-head">' +
         '<div class="page-title">🐾 萌宠伙伴 <b>' + unlocked.length + '/' + PETS.length + '</b><span class="pt-sub">山海经 ' + shjCount + '/' + shjTotal + '</span></div>' +
-        '<div class="page-sub">点下面的萌宠卡片就能请它上台（3D 立体）；每来一只新伙伴送 <b>' + PET_MEET_GIFT + ' 墨点</b>。点「投喂」花 ' + PET_FEED_COST + ' 墨点加 1 颗心，集满 ' + PET_HEARTS_MAX + ' 心一次性奖励 <b>' + PET_FEED_REWARD + ' 墨点</b>！</div>' +
+        '<div class="page-sub">萌宠们都站在上面的 3D 乐园里啦——点舞台上的任意一只、或点下面的萌宠卡片，就能请它到中间台上；每来一只新伙伴送 <b>' + PET_MEET_GIFT + ' 墨点</b>。点「投喂」花 ' + PET_FEED_COST + ' 墨点加 1 颗心，集满 ' + PET_HEARTS_MAX + ' 心一次性奖励 <b>' + PET_FEED_REWARD + ' 墨点</b>！</div>' +
       '</div>' +
       '<div class="pet-grid">' + PETS.map(petCardHtml).join('') + '</div>' +
       '<div class="foot-note">点萌宠会和你打招呼；去「装扮」页给每只萌宠挑衣服，解锁的萌宠还会去小窝陪你喵～</div>';
@@ -1705,12 +1712,10 @@
       if (now) { now.outerHTML = petNowHtml(); bindPetNowBtns(); }
       document.querySelectorAll('.pet-card').forEach(function (card) { card.classList.toggle('on-stage', card.dataset.id === pid); });
     }
+    U.sfx.meow('ok');
     if (stage3d) stage3d.tap();
-    else {
-      U.sfx.meow('ok');
-      const pt = PET_BY_ID[pid];
-      U.toast(pid === 'cat' ? '诗喵：喵～' : (pt ? petCallText(pt) : '喵～'), 1400);
-    }
+    const pt2 = PET_BY_ID[pid];
+    U.toast(pid === 'cat' ? '诗喵：喵～今天也要背诗哦！' : (pt2 ? petCallText(pt2) : '喵～'), 1400);
   }
 
   function bindPets() {
@@ -1745,15 +1750,27 @@
     });
     if (p3dOk()) {
       const pid = currentPetId();
-      stage3d = XJ.pet3d.mount($('pet3dHost'), {
-        pet: pid, outfit: petOutfitId(pid),
-        onTap: function (id) {
-          U.sfx.meow('ok');
-          if (id === 'cat') { U.toast('诗喵：喵～今天也要背诗哦！', 1300); return; }
-          const pt = PET_BY_ID[id];
-          if (pt) U.toast(petCallText(pt), 1400);
-        }
-      });
+      // 萌宠页 3D 乐园：全部已解锁萌宠同台（诗喵 + 15 只伙伴），点任意一只就请它到中间台上
+      const stagePets = [{ id: 'cat', outfit: petOutfitId('cat') }].concat(
+        unlockedPetIds().map(function (id) { return { id: id, outfit: petOutfitId(id) }; })
+      );
+      if (XJ.pet3d.mountPark) {
+        stage3d = XJ.pet3d.mountPark($('pet3dHost'), {
+          pets: stagePets,
+          pet: pid,
+          onPick: function (id) { chooseStagePet(id); }
+        });
+      } else {
+        stage3d = XJ.pet3d.mount($('pet3dHost'), {
+          pet: pid, outfit: petOutfitId(pid),
+          onTap: function (id) {
+            U.sfx.meow('ok');
+            if (id === 'cat') { U.toast('诗喵：喵～今天也要背诗哦！', 1300); return; }
+            const pt = PET_BY_ID[id];
+            if (pt) U.toast(petCallText(pt), 1400);
+          }
+        });
+      }
     }
   }
 
@@ -2530,11 +2547,23 @@
       cards.push({ pid: pr.pid, role: 'u', line: pr.lines[0], poemIdx: pr.poemIdx, target: pr.target });
       cards.push({ pid: pr.pid, role: 'l', line: pr.lines[1], poemIdx: pr.poemIdx, target: pr.target });
     });
-    const deck = U.shuffle(cards, Math.random);
-    const stacks = Array.from({ length: B_STACKS }, () => []);
-    for (let i = 0; i < B_STACKS; i++) {
-      stacks[i].push(deck[i]);
-      stacks[i].push(deck[B_STACKS + i]);
+    // 发牌：保证最上面 8 张里至少有一对「上句 + 下句」可接（新手引导才能稳定高亮示范；猫爪接一联也随时可用）
+    let stacks;
+    for (let tries = 0; tries < 40; tries++) {
+      const deck = U.shuffle(cards, Math.random);
+      stacks = Array.from({ length: B_STACKS }, () => []);
+      for (let i = 0; i < B_STACKS; i++) {
+        stacks[i].push(deck[i]);
+        stacks[i].push(deck[B_STACKS + i]);
+      }
+      const seen = {};
+      let hasPair = false;
+      for (let i = 0; i < stacks.length; i++) {
+        const top = stacks[i][stacks[i].length - 1];
+        if (seen[top.pid]) { hasPair = true; break; }
+        seen[top.pid] = true;
+      }
+      if (hasPair) break;
     }
     return { stacks: stacks, pairs: pairs };
   }
