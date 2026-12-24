@@ -536,3 +536,12 @@
 .ms-sticker-card:not(.on) .ms-art { filter: grayscale(1); opacity: .4; }
 .unlock-line.mile { background: #fff0f6; border-color: #ffc9db; color: #a53a62; }
 .unlock-line.mile b { color: #c13a6b; }
+
+/* 简单版入口（2026-12-24）：不用找错字/配对/失败，点点就会背 */
+.easy-entry { background: linear-gradient(180deg, #f3fffb, #d9f6ee); box-shadow: 0 5px 0 #a8e6d4, 0 10px 16px rgba(90, 180, 150, .16); }
+.easy-entry:active { box-shadow: 0 2px 0 #a8e6d4; }
+.easy-entry .se-ic { background: linear-gradient(180deg, #fffbe6, #d6f7ea); box-shadow: 0 3px 0 #a8e6d4; }
+.easy-entry .se-main b { color: #1f8a6d; }
+.easy-entry .se-main em { background: linear-gradient(180deg, #7fdcc4, #4cc3a4); box-shadow: 0 2px 0 #2f9e7d; }
+.easy-entry .se-main small { color: #4b7f71; }
+.easy-entry .se-go { background: linear-gradient(180deg, #7fdcc4, #4cc3a4); box-shadow: 0 2.5px 0 #2f9e7d; }
