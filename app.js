@@ -1138,6 +1138,11 @@
         '<div class="hub-cat" id="hubCat" title="点点诗喵" role="button"><img class="cat-pic" src="' + XJ.catPicSrc('idle') + '" alt="诗喵"></div>' +
         '<div class="hub-bubble" id="hubBubble">今天背哪首诗喵？<br>集齐 <b>' + POEMS.length + ' 张诗签</b>，换装扮、领萌宠！<br><span class="tiny">（点我，我会叫）</span></div>' +
       '</div>' +
+      '<a class="snake-entry easy-entry" href="https://rg8mv8vvny-hub.github.io/miaoxingren-beigushi/easy.html">' +
+        '<span class="se-ic">🍭</span>' +
+        '<span class="se-main"><b>简单版 <em>点点就会背</em></b><small>不用找错字 · 不用配对 · 不会失败</small></span>' +
+        '<span class="se-go">去玩 ›</span>' +
+      '</a>' +
       (showTutHome ? '<div class="tut-card" id="tutCard">' +
         '<div class="tut-head"><span class="tut-step">新手引导 · 三步学会</span><button class="tut-skip" id="tutSkip" type="button">跳过引导</button></div>' +
         '<div class="tut-body"><span class="tut-num">1</span> 点错字 → <span class="tut-num">2</span> 接一联 → <span class="tut-num">3</span> 领诗签！' +
